@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rubén corrige exámenes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&display=swap">
+<style>
+:root{
+  --bg:#eef2ff;--panel:#ffffff;--ink:#14204a;--muted:#5a6694;--line:#c9d2f3;--hit:#e0207a;--chip:#f2f5ff;--ok:#2f9e44;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#0c1432;--panel:#16214a;--ink:#f1f4ff;--muted:#9fabd8;--line:#2b3a73;--hit:#ff3d95;--chip:#1d2a5c;--ok:#5fd37a;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0c1432;--panel:#16214a;--ink:#f1f4ff;--muted:#9fabd8;--line:#2b3a73;--hit:#ff3d95;--chip:#1d2a5c;--ok:#5fd37a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-weight:500;line-height:1.35}
+.app{max-width:1100px;margin:0 auto;padding:10px 14px 24px;display:grid;gap:10px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:12px 16px}
+.ref{font-size:clamp(1rem,2.2vw,1.2rem)}
+.ref b{color:var(--hit)}
+.ref .k{display:inline-block;background:var(--chip);border-radius:999px;padding:0 10px;font-weight:800}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;margin-top:10px}
+.fld{display:flex;flex-direction:column;gap:3px;font-weight:800;font-size:.92rem}
+.fld input{width:130px;font:800 1.6rem/1 inherit;font-family:inherit;padding:8px 10px;border-radius:12px;border:3px solid var(--line);background:var(--chip);color:var(--ink)}
+.fld input.unk{border-color:var(--hit);border-style:dashed}
+.fld small{color:var(--muted);font-weight:500;font-size:.8rem}
+button{font:800 1rem/1 inherit;font-family:inherit;cursor:pointer;border:0;border-radius:999px;padding:14px 22px;color:#fff;background:var(--hit);letter-spacing:.02em}
+button.ghost{background:var(--chip);color:var(--ink);border:2px solid var(--line);padding:11px 16px}
+button.ex{padding:7px 12px;font-size:.88rem}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.exs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-weight:800;font-size:.9rem}
+#err{color:var(--hit);font-weight:800;min-height:1.2em;margin-top:6px}
+.hud{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:8px 16px}
+.hud .day{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;line-height:1}
+.hud .st{font-size:clamp(1rem,2.4vw,1.4rem);font-weight:800}
+.hud .hrs{min-width:200px}
+.hud .hrs small{display:block;color:var(--muted);font-weight:800}
+.bar{height:12px;border-radius:6px;background:var(--line);overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;width:0;background:var(--hit)}
+.cnt{font-weight:800;font-size:clamp(1rem,2.4vw,1.35rem)}
+#wrap{position:relative;border-radius:22px;overflow:hidden;border:2px solid var(--line);background:#222}
+#sc{display:block;width:100%;height:auto;max-height:58vh;margin:0 auto}
+#res{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(10,15,40,.78);text-align:center;padding:12px;z-index:6;color:#fff}
+#res.on{display:flex}
+#res .k1{font-size:clamp(1.1rem,3vw,1.8rem);font-weight:800;color:#cfd7ff}
+#res .big{font-size:clamp(3rem,12vw,8rem);font-weight:800;line-height:1;color:#ffe66d;-webkit-text-stroke:4px var(--hit);paint-order:stroke fill;animation:thump .55s ease-in-out infinite alternate}
+#res .x{font-size:clamp(.95rem,2.2vw,1.3rem);font-weight:800;color:#fff}
+#res .f{font-size:clamp(1rem,2.6vw,1.6rem);font-weight:800;background:rgba(255,255,255,.14);border-radius:14px;padding:6px 14px}
+#res .e{font-size:clamp(.85rem,1.9vw,1.1rem);color:#cfd7ff}
+@keyframes thump{to{transform:scale(1.06) rotate(-1.2deg)}}
+.conf{position:absolute;left:var(--x);top:55%;font-size:1.8rem;pointer-events:none;animation:fly 1.9s ease-out forwards;z-index:7}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(420deg);opacity:0}}
+/* Rubén */
+#rub .ec,#rub .ms,#rub .sl,#rub .zz,#cof{display:none}
+#rub.sleep .eo,#rub.sleep .mo,#rub.sleep .awake{display:none}
+#rub.sleep .ec,#rub.sleep .ms,#rub.sleep .sl,#rub.sleep .zz{display:inline}
+#rub.idle #cof{display:inline}
+#head{transform-origin:390px 220px;transition:transform .7s ease}
+#rub.sleep #head{transform:translate(-10px,120px) rotate(78deg)}
+#armR{transform-origin:432px 280px}
+#rub.work #armR{animation:wr .3s ease-in-out infinite alternate}
+@keyframes wr{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.zz text{font-weight:800;fill:#fff;stroke:#2b3a73;stroke-width:1.5px;paint-order:stroke;animation:zf 1.6s ease-in-out infinite alternate}
+.zz text:nth-child(2){animation-delay:.3s}.zz text:nth-child(3){animation-delay:.6s}
+@keyframes zf{from{transform:translateY(0);opacity:.5}to{transform:translateY(-14px);opacity:1}}
+@media (prefers-reduced-motion:reduce){#rub.work #armR,.zz text,#res .big{animation:none}.conf{display:none}#head{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="card">
+    <div class="ref">📌 <b>Dato de referencia:</b> Rubén, profesor de Matemáticas, dedica <span class="k">3 horas al día</span> a corregir <span class="k">15 exámenes</span> y tarda <span class="k">4 días</span>.</div>
+    <div class="ctrl">
+      <label class="fld">Exámenes<input id="ie" type="number" min="1" step="any" value="30" inputmode="decimal" placeholder="?"><small>a corregir</small></label>
+      <label class="fld">Horas al día<input id="ih" type="number" min="0" step="any" value="4" inputmode="decimal" placeholder="?"><small>h/día</small></label>
+      <label class="fld">Días<input id="id" type="number" min="0" step="any" value="" inputmode="decimal" placeholder="?"><small>que tarda</small></label>
+      <button id="go">INICIAR CORRECCIÓN</button>
+      <button class="ghost" id="reset">↺ Reiniciar</button>
+    </div>
+    <div id="err"></div>
+    <div class="exs"><span>Rellena dos datos y deja uno vacío. Prueba:</span>
+      <button class="ghost ex" data-ex="30,4,">30 exámenes · 4 h/día → ¿días?</button>
+      <button class="ghost ex" data-ex="30,,6">30 exámenes · 6 días → ¿h/día?</button>
+      <button class="ghost ex" data-ex=",4,6">4 h/día · 6 días → ¿exámenes?</button>
+    </div>
+  </section>
+
+  <section class="card hud">
+    <div class="day" id="day">Día 1</div>
+    <div class="hrs"><small id="hl">Hoy: 0 / 4 h</small><div class="bar"><i id="hb"></i></div></div>
+    <div class="st" id="st">Listo para corregir</div>
+    <div class="cnt" id="cn">✔ 0 / 30 exámenes</div>
+  </section>
+
+  <div id="wrap">
+    <svg id="sc" viewBox="0 0 900 480" role="img" aria-label="Rubén corrigiendo exámenes junto a una ventana con sol y luna">
+      <defs><clipPath id="wc"><rect x="570" y="50" width="260" height="190"/></clipPath></defs>
+      <rect id="wall" width="900" height="480" fill="#f4e7cf"/>
+      <rect y="440" width="900" height="40" fill="#6b4b33"/>
+      <!-- estantería -->
+      <rect x="40" y="168" width="220" height="9" fill="#8a6a4a"/>
+      <g><rect x="50" y="124" width="22" height="44" fill="#e8574a"/><rect x="74" y="134" width="18" height="34" fill="#4da3ff"/><rect x="94" y="120" width="24" height="48" fill="#ffd23f"/><rect x="120" y="130" width="20" height="38" fill="#4fd8c4"/><rect x="142" y="126" width="22" height="42" fill="#b388ff"/><rect x="190" y="136" width="14" height="32" fill="#ff6fa5"/><rect x="206" y="122" width="20" height="46" fill="#4f9d3a"/></g>
+      <text x="168" y="158" font-size="26" text-anchor="middle">🧮</text>
+      <!-- ventana -->
+      <rect id="sky" x="570" y="50" width="260" height="190" fill="#7ccaff"/>
+      <g clip-path="url(#wc)">
+        <g id="stars" fill="#fff" opacity="0"><circle cx="600" cy="80" r="2"/><circle cx="640" cy="120" r="1.6"/><circle cx="680" cy="70" r="2.2"/><circle cx="720" cy="105" r="1.6"/><circle cx="760" cy="75" r="2"/><circle cx="800" cy="115" r="2.2"/><circle cx="615" cy="170" r="1.6"/><circle cx="790" cy="170" r="1.8"/><circle cx="700" cy="150" r="1.4"/></g>
+        <rect id="dawn" x="570" y="50" width="260" height="190" fill="#ff9a5a" opacity="0"/>
+        <g id="sun"><circle r="40" fill="#ffd23f" opacity=".25"/><circle r="26" fill="#ffd23f"/></g>
+        <g id="moon"><circle r="22" fill="#f3f1e0"/><circle cx="9" cy="-4" r="19" fill="#0f1b4d"/></g>
+      </g>
+      <rect x="570" y="50" width="260" height="190" fill="none" stroke="#7a5a3a" stroke-width="10"/>
+      <line x1="700" y1="50" x2="700" y2="240" stroke="#7a5a3a" stroke-width="7"/><line x1="570" y1="145" x2="830" y2="145" stroke="#7a5a3a" stroke-width="7"/>
+      <!-- Rubén: cuerpo -->
+      <g id="rub" class="work">
+        <path d="M335 380 L335 285 Q335 250 372 250 L408 250 Q445 250 445 285 L445 380Z" fill="#4f9d3a"/>
+        <polygon points="368,252 390,278 412,252" fill="#fff"/>
+        <rect x="381" y="232" width="18" height="22" fill="#f6c9a0"/>
+        <!-- mesa -->
+        <rect x="30" y="360" width="840" height="26" fill="#b98a55"/>
+        <rect x="30" y="386" width="840" height="56" fill="#9a6a3c"/>
+        <text x="150" y="424" font-size="17" font-weight="800" fill="#f6e3c6" text-anchor="middle">por corregir</text>
+        <text x="620" y="424" font-size="17" font-weight="800" fill="#f6e3c6" text-anchor="middle">corregidos</text>
+        <g id="pp"></g><g id="cp"></g>
+        <text id="pn" x="150" y="268" font-size="34" font-weight="800" text-anchor="middle" fill="#fff" stroke="#2b3a73" stroke-width="5" paint-order="stroke">15</text>
+        <text id="cn2" x="620" y="268" font-size="34" font-weight="800" text-anchor="middle" fill="#fff" stroke="#2b3a73" stroke-width="5" paint-order="stroke">0</text>
+        <!-- hoja actual -->
+        <g id="cs"><polygon points="330,384 440,384 452,366 342,366" fill="#fff" stroke="#b9bfd3"/>
+          <line x1="352" y1="372" x2="430" y2="372" stroke="#cfd3df" stroke-width="2"/><line x1="346" y1="378" x2="420" y2="378" stroke="#cfd3df" stroke-width="2"/>
+          <g id="tk" fill="none" stroke="#e03131" stroke-width="3" stroke-linecap="round"><path id="t1" d="M360 372 l4 3 l7 -7" opacity="0"/><path id="t2" d="M382 372 l4 3 l7 -7" opacity="0"/><path id="t3" d="M404 372 l4 3 l7 -7" opacity="0"/></g></g>
+        <!-- brazos dormido -->
+        <g class="sl"><rect x="318" y="350" width="150" height="24" rx="12" fill="#4f9d3a"/><rect x="330" y="344" width="120" height="22" rx="11" fill="#5cae45"/></g>
+        <!-- cabeza -->
+        <g id="head">
+          <g fill="#5a371b"><circle cx="365" cy="186" r="14"/><circle cx="381" cy="175" r="16"/><circle cx="399" cy="172" r="16"/><circle cx="416" cy="180" r="15"/><circle cx="425" cy="196" r="12"/><circle cx="358" cy="201" r="10"/></g>
+          <circle cx="356" cy="208" r="7" fill="#f6c9a0"/><circle cx="424" cy="208" r="7" fill="#f6c9a0"/>
+          <circle cx="390" cy="207" r="34" fill="#f6c9a0"/>
+          <g fill="#5a371b"><circle cx="372" cy="182" r="10"/><circle cx="390" cy="177" r="12"/><circle cx="408" cy="182" r="10"/></g>
+          <g fill="rgba(255,255,255,.35)" stroke="#222" stroke-width="3"><circle cx="377" cy="209" r="11"/><circle cx="405" cy="209" r="11"/></g>
+          <line x1="388" y1="209" x2="394" y2="209" stroke="#222" stroke-width="3"/>
+          <g class="eo" fill="#222"><circle cx="377" cy="209" r="2.8"/><circle cx="405" cy="209" r="2.8"/></g>
+          <g class="ec" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"><path d="M370 211 q7 5 14 0"/><path d="M398 211 q7 5 14 0"/></g>
+          <path class="mo" d="M381 226 q9 7 18 0" fill="none" stroke="#7a3b2a" stroke-width="3" stroke-linecap="round"/>
+          <ellipse class="ms" cx="390" cy="228" rx="5" ry="4" fill="#7a3b2a"/>
+        </g>
+        <!-- brazos -->
+        <g class="awake"><path d="M348 282 Q312 322 336 366" fill="none" stroke="#4f9d3a" stroke-width="20" stroke-linecap="round"/><circle cx="338" cy="368" r="9" fill="#f6c9a0"/></g>
+        <g id="armR" class="awake"><path d="M432 282 Q472 322 414 366" fill="none" stroke="#4f9d3a" stroke-width="20" stroke-linecap="round"/><circle cx="412" cy="368" r="9" fill="#f6c9a0"/><line x1="410" y1="368" x2="396" y2="350" stroke="#e03131" stroke-width="4" stroke-linecap="round"/></g>
+        <text id="cof" x="486" y="356" font-size="34">☕</text>
+        <g class="zz"><text x="436" y="300" font-size="30">Z</text><text x="458" y="274" font-size="24">z</text><text x="476" y="252" font-size="18">z</text></g>
+      </g>
+      <path id="night" fill-rule="evenodd" fill="#0a1030" opacity="0" d="M0 0H900V480H0Z M570 50V240H830V50Z"/>
+    </svg>
+    <div id="res"><div class="k1" id="rk"></div><div class="big" id="rb"></div><div class="x" id="rx"></div><div class="f" id="rf"></div><div class="e" id="re"></div></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const REF={e:15,h:3,d:4},K=REF.h*REF.d/REF.e,EX=2,NIGHT=5; // K = horas por examen
+const nf=n=>n.toLocaleString('es-ES',{maximumFractionDigits:2});
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'};
+let P=null,U=0,L=0,fullDays=0,uSec=1,elapsed=0,running=false,last=0,raf=null,finished=false,cache={p:-1,c:-1};
+
+function solve(){
+  const g=id=>{const s=$(id).value.trim();return s===''?null:parseFloat(s)};
+  const e=g('ie'),h=g('ih'),d=g('id'),vals=[e,h,d],nul=vals.filter(x=>x===null).length;
+  ['ie','ih','id'].forEach((id,i)=>$(id).classList.toggle('unk',vals[i]===null));
+  if(nul>1)return{err:'Rellena dos datos y deja el tercero vacío.'};
+  if(nul<1)return{err:'Deja un dato vacío para que Rubén lo calcule.'};
+  if(vals.some(x=>x!==null&&!(x>0)))return{err:'Los datos tienen que ser números positivos.'};
+  let unk,E=e,Hh=h,D=d;
+  if(d===null){unk='d';D=K*e/h}else if(e===null){unk='e';E=h*d/K}else{unk='h';Hh=K*e/d}
+  if(E<1)return{err:'Con esos datos no llega a corregir ni un examen.'};
+  if(E>500)return{err:'Demasiados exámenes (máximo 500).'};
+  if(Hh>16)return{err:'Rubén no puede trabajar más de 16 horas al día.'};
+  if(D>30)return{err:'Tardaría más de 30 días: son demasiados para la animación.'};
+  return{unk,e:E,h:Hh,d:D};
+}
+function prepare(){
+  const r=solve();$('err').textContent=r.err||'';$('go').disabled=!!r.err;
+  if(r.err){P=null;return false}
+  P=r;const H=P.e*K;fullDays=Math.max(0,Math.ceil(P.d-1e-9)-1);
+  L=P.h+EX+NIGHT;U=fullDays*L+(H-fullDays*P.h);
+  uSec=Math.min(1.6,Math.max(.15,20/U));
+  return true;
+}
+function sheets(g,n,x,color){
+  let h='';for(let i=0;i<n;i++){const j=((i*37)%7)-3;h+=`<rect x="${x-55+j}" y="${374-6*(i+1)}" width="110" height="6" rx="1" fill="#fff" stroke="${color}"/>`}
+  g.innerHTML=h;
+}
+function renderAt(tau,pre){
+  if(!P)return;
+  tau=Math.min(tau,U);
+  const di=Math.min(fullDays,Math.floor(tau/L+1e-9)),x=pre?0:tau-di*L,hh=P.h;
+  let st=pre||tau>=U-1e-9?'idle':(x<hh?'work':(x<hh+EX?'idle':'sleep'));
+  const worked=pre?0:di*hh+Math.min(x,hh),corr=Math.min(P.e,worked/K);
+  // cielo
+  let light,sx=null,mx=null;
+  const pos=s=>[585+s*230,232-165*Math.sin(Math.PI*s)];
+  const DAYL=hh+EX;let xx=pre?DAYL*0.3:x;
+  if(xx<DAYL){const s=.12+.76*(xx/DAYL);light=Math.pow(Math.sin(Math.PI*s),.7);sx=pos(s)}
+  else{const n=(xx-DAYL)/NIGHT;mx=pos(.12+.76*n);light=n<.15?.5*(1-n/.15):(n>.85?.5*((n-.85)/.15):0)}
+  $('sun').style.display=sx?'inline':'none';$('moon').style.display=mx?'inline':'none';
+  if(sx)$('sun').setAttribute('transform',`translate(${sx[0]},${sx[1]})`);
+  if(mx)$('moon').setAttribute('transform',`translate(${mx[0]},${mx[1]})`);
+  $('sky').setAttribute('fill',mix('#0f1b4d','#7ccaff',Math.min(1,light*1.15)));
+  $('dawn').setAttribute('opacity',sx?(1-Math.min(1,light*1.4))*.55:0);
+  $('stars').setAttribute('opacity',Math.pow(1-Math.min(1,light*1.6),2));
+  $('wall').setAttribute('fill',mix('#3d3b63','#f4e7cf',Math.min(1,light*1.2)));
+  $('night').setAttribute('opacity',(1-Math.min(1,light*1.4))*.32);
+  // Rubén
+  $('rub').setAttribute('class',st);
+  // exámenes
+  const cc=Math.min(Math.floor(P.e),Math.floor(corr+1e-9)),pend=Math.max(0,Math.ceil(P.e-corr-1e-9));
+  const np=pend>0?Math.max(1,Math.ceil(pend/P.e*14)):0,nc=cc>0?Math.max(1,Math.ceil(cc/P.e*14)):0;
+  if(cache.p!==np){sheets($('pp'),np,150,'#c3c9dd');cache.p=np}
+  if(cache.c!==nc){sheets($('cp'),nc,620,'#ff9a9a');cache.c=nc}
+  $('pn').textContent=pend;$('cn2').textContent=cc;
+  const fr=corr-Math.floor(corr+1e-9),show=st==='work'&&pend>0;
+  ['t1','t2','t3'].forEach((id,i)=>$(id).setAttribute('opacity',show&&fr>(i+.5)/3?1:0));
+  $('cs').style.display=pend>0||st==='work'?'inline':'none';
+  // HUD
+  $('day').textContent='Día '+(di+1);
+  const today=Math.min(x,hh);$('hl').textContent='Hoy: '+nf(Math.round(today*10)/10)+' / '+nf(hh)+' h';
+  $('hb').style.width=(Math.min(1,today/hh)*100)+'%';
+  $('st').textContent=tau>=U-1e-9&&!pre?'¡Todos corregidos!':(pre?'Listo para corregir':({work:'✍️ Corrigiendo',idle:'☕ Descansando',sleep:'😴 Durmiendo'})[st]);
+  $('cn').textContent='✔ '+cc+' / '+nf(P.e)+' exámenes';
+}
+function finish(){
+  finished=true;running=false;renderAt(U);
+  const u=P.unk;let k,big,extra='',f,expl;
+  if(u==='d'){k='Rubén tarda';big=nf(P.d)+(P.d===1?' día':' días');
+    if(Math.abs(P.d-Math.round(P.d))>1e-9)extra='('+Math.floor(P.d)+' días completos y '+nf((P.d-Math.floor(P.d))*P.h)+' h más)';
+    f=`${REF.d} ÷ ${REF.e} × ${REF.h} × ${nf(P.e)} ÷ ${nf(P.h)} = ${nf(P.d)} días`;
+    expl='Más exámenes → más días (directa) · Más horas al día → menos días (inversa)'}
+  else if(u==='e'){k='Rubén corrige';big=nf(P.e)+' exámenes';
+    if(Math.abs(P.e-Math.round(P.e))>1e-9)extra='(es decir, '+Math.floor(P.e)+' completos y el último a medias)';
+    f=`${REF.e} ÷ ${REF.d} ÷ ${REF.h} × ${nf(P.h)} × ${nf(P.d)} = ${nf(P.e)} exámenes`;
+    expl='Más días → más exámenes (directa) · Más horas al día → más exámenes (directa)'}
+  else{k='Rubén tiene que dedicar';big=nf(P.h)+' h/día';
+    f=`${REF.h} ÷ ${REF.e} × ${nf(P.e)} × ${REF.d} ÷ ${nf(P.d)} = ${nf(P.h)} h/día`;
+    expl='Más exámenes → más horas al día (directa) · Más días → menos horas al día (inversa)'}
+  $('rk').textContent=k;$('rb').textContent=big;$('rx').textContent=extra;$('rf').textContent=f;$('re').textContent=expl;
+  $('res').classList.add('on');$('go').textContent='▶ REPETIR';
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+    const em=['🎉','✨','⭐','🎊','🥳','📝'];
+    for(let i=0;i<34;i++){const s=document.createElement('span');s.className='conf';s.textContent=em[i%6];
+      s.style.setProperty('--x',(6+Math.random()*88)+'%');s.style.setProperty('--dx',(Math.random()*200-100)+'px');s.style.setProperty('--dy',(Math.random()*320-230)+'px');
+      $('wrap').appendChild(s);setTimeout(()=>s.remove(),2000)}
+  }
+}
+function loop(now){
+  if(!running)return;
+  elapsed+=now-last;last=now;
+  const tau=elapsed/1000/uSec;
+  if(tau>=U){finish();return}
+  renderAt(tau);raf=requestAnimationFrame(loop);
+}
+function reset(){
+  cancelAnimationFrame(raf);running=false;finished=false;elapsed=0;cache={p:-1,c:-1};
+  $('res').classList.remove('on');$('go').textContent='INICIAR CORRECCIÓN';
+  if(prepare())renderAt(0,true);
+}
+$('go').onclick=()=>{
+  if(!P)return;
+  if(finished)reset();
+  if(running){running=false;$('go').textContent='▶ SEGUIR';return}
+  running=true;$('go').textContent='⏸ PAUSA';last=performance.now();raf=requestAnimationFrame(loop);
+};
+$('reset').onclick=reset;
+['ie','ih','id'].forEach(id=>$(id).addEventListener('input',reset));
+document.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{
+  const v=b.dataset.ex.split(',');['ie','ih','id'].forEach((id,i)=>$(id).value=v[i]);reset()});
+reset();
+</script>
+</body>
+</html>
