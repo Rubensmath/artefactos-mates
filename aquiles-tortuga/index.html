@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aquiles y la tortuga</title>
+<meta name="claude:search" content="Simulador de la paradoja de Zenón para clase de matemáticas. Se avanza paso a paso con una lupa sobre la ventaja, se reproduce la carrera real y se ve cómo la suma de infinitos tiempos da un resultado finito. Permite cambiar la ventaja y la velocidad de la tortuga.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--paper:#fffefb;--grid:#efeaf6;--ink:#1f2340;--lila:#8b6fd1;--lila1:#e8def9;--lila0:#f6f1fd;--rosa:#fbd5e5;--verde:#c5efae;--aq:#2a6fa8;--to:#4e9e2f;
+--titulo:'Baloo 2','Poppins',sans-serif;--mano:'Patrick Hand','Comic Sans MS',cursive}
+*{box-sizing:border-box}
+body{margin:0;background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:32px 32px;color:var(--ink);font:20px/1.3 var(--mano)}
+h1,h2{font-family:var(--titulo);font-weight:800;line-height:1.1;margin:0}
+h2{font-size:27px;margin-bottom:8px}
+main{max-width:1060px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:2.5px solid var(--ink);border-radius:12px;background:#fff;padding:5px 14px 7px}
+button:hover:not(:disabled){background:var(--lila0)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:4px solid var(--lila);outline-offset:2px}
+button.main{background:var(--lila1);font-family:var(--titulo);font-weight:800}
+input[type=range]{width:100%;accent-color:#8b6fd1;height:28px}
+.card{background:#fff;border:3px solid var(--lila);border-radius:22px;padding:14px 18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+svg{display:block;width:100%;height:auto;font-family:var(--mano)}
+.res{font-family:var(--titulo);font-weight:800;background:var(--verde);border:2.5px solid var(--ink);border-radius:12px;padding:0 10px;display:inline-block}
+.bad{background:var(--rosa);border-radius:10px;padding:0 10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center}
+h1{font-size:clamp(32px,6vw,52px);background:#cdbaf3;border-radius:36px;padding:2px 36px 8px}
+header p{margin:0;max-width:720px;font-size:23px}
+</style>
+<header>
+<h1>Aquiles y la tortuga</h1>
+<p>Zenón, siglo V a. C.: cuando Aquiles llega a donde estaba la tortuga, ella ya se ha movido. Y esto se repite sin fin. ¿La alcanza alguna vez?</p>
+</header>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:8px 24px;align-items:center}
+@media(max-width:700px){.ctl{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="card ctl" aria-label="Datos de la carrera">
+  <label for="d">Ventaja de la tortuga: <b id="dv"></b><input type="range" id="d" min="10" max="200" step="10" value="100"></label>
+  <label for="vt">Velocidad de la tortuga: <b id="vtv"></b><input type="range" id="vt" min="0.5" max="12" step="0.5" value="1"></label>
+  <div>Aquiles: <b>10 m/s</b><br>common ratio r = <b id="rv"></b></div>
+</section>
+
+<style>
+#lupa{border:2.5px dashed var(--lila);border-radius:18px;margin-top:8px;background:var(--lila0)}
+#cap{margin:8px 0 10px;font-size:22px;min-height:58px}
+</style>
+<section class="card">
+  <h2>1. Los pasos de Zenón</h2>
+  <svg id="full" viewBox="0 0 1000 120" role="img" aria-label="Posiciones de Aquiles y la tortuga en la pista"></svg>
+  <svg id="lupa" viewBox="0 0 1000 170" role="img" aria-label="Lupa sobre la ventaja que queda"></svg>
+  <p id="cap" aria-live="polite"></p>
+  <div class="row"><button class="main" id="next">Dar un paso de Zenón</button><button id="prev">Atrás</button><button id="zero">Reiniciar</button></div>
+</section>
+
+<style>
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{border-bottom:2px solid var(--lila1);padding:3px 8px;text-align:right;font-weight:400;white-space:nowrap}
+th{background:var(--lila0)}
+.sum{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+@media(max-width:760px){.sum{grid-template-columns:minmax(0,1fr)}}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:2px 10px;font-size:17px;white-space:nowrap;transform:translate(-50%,-130%)}
+#tip[hidden]{display:none}
+#formula{font-size:23px;margin:10px 0 0;line-height:1.9}
+</style>
+<section class="card">
+  <h2>2. La suma de los tiempos</h2>
+  <div class="sum">
+    <div style="position:relative">
+      <div>Tiempo acumulado Sₙ (segundos) según el número de pasos n</div>
+      <svg id="chart" viewBox="0 0 520 300" role="img" aria-label="Gráfica de las sumas parciales de los tiempos"></svg>
+      <div id="tip" hidden></div>
+    </div>
+    <div class="scroll"><table><thead><tr><th>paso n</th><th>tiempo aₙ (s)</th><th>acumulado Sₙ (s)</th><th>ventaja (m)</th></tr></thead><tbody id="tab"></tbody></table></div>
+  </div>
+  <p id="formula"></p>
+</section>
+
+<style>
+#racemsg{font-size:24px;margin:6px 0;min-height:34px}
+</style>
+<section class="card">
+  <h2>3. La carrera de verdad, sin pararse</h2>
+  <svg id="race" viewBox="0 0 1000 120" role="img" aria-label="Carrera continua"></svg>
+  <p id="racemsg" aria-live="polite"></p>
+  <div class="row"><button class="main" id="play">Correr</button><span style="flex:1;min-width:200px"><input type="range" id="time" min="0" max="1000" value="0" aria-label="Momento de la carrera"></span></div>
+</section>
+
+</main>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const VA=10,MAX=12;
+let d=100,vt=1,k=0,T=18,t=0,raf=null;
+const f=(x,s=4)=>Math.abs(x)>=1000?x.toLocaleString('es-ES',{maximumFractionDigits:1}):x.toLocaleString('es-ES',{maximumSignificantDigits:s});
+const r=()=>vt/VA;
+const a=n=>d/VA*r()**(n-1);
+const S=n=>{let s=0;for(let i=1;i<=n;i++)s+=a(i);return s};
+const xa=n=>VA*S(n);
+const gap=n=>d*r()**n;
+
+function txt(x,y,s,o={}){return '<text x="'+x+'" y="'+y+'" text-anchor="'+(o.a||'middle')+'" font-size="'+(o.s||22)+'" fill="'+(o.c||'#1f2340')+'">'+s+'</text>'}
+function achilles(x,y){return '<g transform="translate('+x+','+y+')" stroke="#1f2340" stroke-width="2.5" fill="none" stroke-linecap="round"><circle cx="4" cy="-34" r="8" fill="#d3e9f8"/><path d="M2 -26 L-3 -10 M0 -20 L13 -15 M0 -20 L-13 -18 M-3 -10 L9 -4 L8 4 M-3 -10 L-11 -2 L-20 0" stroke="#2a6fa8" stroke-width="4"/></g>'}
+function turtle(x,y){return '<g transform="translate('+x+','+(y-9)+')" stroke="#1f2340" stroke-width="2.5" fill="#fff"><circle cx="-11" cy="6" r="5"/><circle cx="11" cy="6" r="5"/><circle cx="23" cy="-3" r="7"/><path d="M-20 5 Q-16 -18 0 -18 Q16 -18 20 5 Z" fill="#c5efae"/><circle cx="26" cy="-5" r="1.4" fill="#1f2340"/></g>'}
+function track(svg,pa,pt,max,mark){
+  const X=m=>40+m/max*920;
+  let s='<line x1="24" y1="78" x2="976" y2="78" stroke="#1f2340" stroke-width="3" stroke-linecap="round"/>';
+  s+='<line x1="'+X(0)+'" y1="70" x2="'+X(0)+'" y2="88" stroke="#1f2340" stroke-width="3"/>'+txt(X(0),108,'0 m');
+  s+='<line x1="'+X(d)+'" y1="70" x2="'+X(d)+'" y2="88" stroke="#1f2340" stroke-width="3"/>'+txt(X(d),108,f(d)+' m');
+  if(mark!==null&&mark<=max){s+='<line x1="'+X(mark)+'" y1="24" x2="'+X(mark)+'" y2="88" stroke="#8b6fd1" stroke-width="3" stroke-dasharray="7 6"/>'+txt(Math.min(X(mark),870),18,'encuentro: '+f(mark)+' m',{c:'#5b43a8'})}
+  s+=turtle(X(pt),76)+achilles(X(pa),74);
+  $(svg).innerHTML=s;
+}
+function meet(){return vt<VA?VA*d/(VA-vt):null}
+
+function drawZeno(){
+  const pa=k?xa(k):0, pt=pa+(k?gap(k):d), m=meet();
+  const max=Math.max(m?m*1.25:pt*1.1,pt*1.05);
+  track('full',pa,pt,max,m);
+  const g=pt-pa, X=x=>200+x*560;
+  let s='<line x1="30" y1="112" x2="970" y2="112" stroke="#1f2340" stroke-width="3" stroke-linecap="round"/>';
+  s+='<path d="M'+X(0)+' 62 Q'+X(.5)+' -6 '+X(1)+' 62" fill="none" stroke="#8b6fd1" stroke-width="4" stroke-dasharray="10 8"/>';
+  s+='<path d="M'+(X(1)-20)+' 50 L'+X(1)+' 62 L'+(X(1)-3)+' 39" fill="none" stroke="#8b6fd1" stroke-width="4" stroke-linejoin="round"/>';
+  s+=txt(X(.5),50,'siguiente tramo: '+f(a(k+1))+' s',{s:24});
+  s+=achilles(X(0),108)+turtle(X(1),110);
+  s+='<path d="M'+X(0)+' 126 v10 H'+X(1)+' v-10" fill="none" stroke="#1f2340" stroke-width="2.5"/>';
+  s+=txt(X(.5),161,'ventaja: '+f(g)+' m',{s:25});
+  const zoom=d/g;
+  s+=txt(970,28,zoom>=1?'lupa ×'+f(zoom,3):'alejado ×'+f(1/zoom,3),{a:'end',s:26,c:'#5b43a8'});
+  $('lupa').innerHTML=s;
+  let cap;
+  if(!k)cap='Salida: la tortuga está '+f(d)+' m por delante. Pulsa el botón para que Aquiles corra hasta donde está ella.';
+  else{
+    cap='Paso '+k+': Aquiles tarda '+f(a(k))+' s y llega al metro '+f(xa(k),7)+'. La tortuga ya está '+f(gap(k))+' m más allá. ';
+    if(r()<1)cap+=k>=3?'Fíjate: la lupa muestra siempre el mismo dibujo, pero cada vez más pequeño.':'';
+    else cap+=r()===1?'La ventaja no cambia nunca.':'La ventaja crece: cada vez está más lejos.';
+  }
+  $('cap').textContent=cap;
+  $('next').disabled=k>=MAX;$('prev').disabled=$('zero').disabled=!k;
+}
+
+function drawSum(){
+  const lim=r()<1?d/(VA-vt):null;
+  const top=Math.max(S(MAX),lim||0)*1.15;
+  const X=n=>52+(n-1)*(450/(MAX-1)), Y=v=>262-v/top*240;
+  let s='';
+  const raw=top/4,p=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(m=>m*p).find(v=>v>=raw);
+  for(let v=0;v<=top;v+=step){s+='<line x1="46" x2="506" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#e8e6ef" stroke-width="1"/>'+txt(40,Y(v)+5,f(v,3),{a:'end',s:15})}
+  for(let n=1;n<=MAX;n++)s+=txt(X(n),284,n,{s:15});
+  if(lim!==null){s+='<line x1="46" x2="506" y1="'+Y(lim)+'" y2="'+Y(lim)+'" stroke="#1f2340" stroke-width="2" stroke-dasharray="8 6"/>'+txt(504,Y(lim)-8,'S∞ = '+f(lim)+' s',{a:'end',s:19})}
+  s+='<polyline fill="none" stroke="#8b6fd1" stroke-width="2" points="'+Array.from({length:MAX},(_,i)=>X(i+1)+','+Y(S(i+1))).join(' ')+'"/>';
+  for(let n=1;n<=MAX;n++){
+    const on=n<=k;
+    s+='<circle cx="'+X(n)+'" cy="'+Y(S(n))+'" r="'+(n===k?8:5)+'" fill="'+(on?'#6a4fb8':'#fff')+'" stroke="#6a4fb8" stroke-width="2"/>';
+    s+='<circle class="hit" data-n="'+n+'" tabindex="0" cx="'+X(n)+'" cy="'+Y(S(n))+'" r="18" fill="transparent" aria-label="Paso '+n+': '+f(S(n),6)+' segundos"/>';
+  }
+  $('chart').innerHTML=s;
+  $('chart').querySelectorAll('.hit').forEach(c=>{
+    const show=()=>{const n=+c.dataset.n,box=$('chart').getBoundingClientRect(),sc=box.width/520,tip=$('tip');
+      tip.textContent='n = '+n+' · S = '+f(S(n),7)+' s';tip.hidden=false;
+      tip.style.left=Math.min(Math.max(X(n)*sc,80),box.width-80)+'px';tip.style.top=($('chart').offsetTop+Y(S(n))*sc)+'px'};
+    c.onmouseenter=c.onfocus=show;c.onmouseleave=c.onblur=()=>$('tip').hidden=true;
+  });
+  let rows='';
+  for(let n=1;n<=Math.max(k,5);n++){const on=n<=k;rows+='<tr'+(n===k?' style="background:#d3e9f8"':(on?'':' style="color:#77748c"'))+'><td>'+n+'</td><td>'+f(a(n))+'</td><td>'+f(S(n),8)+'</td><td>'+f(gap(n))+'</td></tr>'}
+  $('tab').innerHTML=rows;
+  const a1=d/VA;
+  if(lim!==null){
+    $('formula').innerHTML='Los tiempos son una <b>geometric progression</b> con a₁ = '+f(a1)+' y r = '+f(r())+' &lt; 1.<br>Sum to infinity: S∞ = a₁ / (1 − r) = '+f(a1)+' / (1 − '+f(r())+') = <span class="res">'+f(lim)+' s</span><br>Comprobación con una ecuación: 10·t = '+f(d)+' + '+f(vt)+'·t &nbsp;→&nbsp; t = <span class="res">'+f(lim)+' s</span>. Infinitos pasos, tiempo finito.';
+  }else{
+    $('formula').innerHTML='<span class="bad">Ahora r = '+f(r())+' ≥ 1: los tiempos no se hacen pequeños y la suma crece sin límite.</span><br>No existe sum to infinity: Aquiles nunca alcanza a la tortuga.';
+  }
+}
+
+function drawRace(){
+  const pa=VA*t,pt=d+vt*t,m=meet(),max=Math.max(VA*T,d+vt*T);
+  track('race',pa,pt,max,m);
+  let msg;
+  if(m!==null&&Math.abs(t-d/(VA-vt))<T/500)msg='¡La alcanza! t = '+f(d/(VA-vt))+' s, en el metro '+f(m)+'.';
+  else msg='t = '+t.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2})+' s · '+(pa<pt?'la tortuga va '+f(pt-pa,3)+' m por delante':'Aquiles va '+f(pa-pt,3)+' m por delante');
+  $('racemsg').textContent=msg;
+  $('time').value=Math.round(t/T*1000);
+}
+function stop(){cancelAnimationFrame(raf);raf=null;$('play').textContent=t>=T?'Correr otra vez':'Correr'}
+$('play').onclick=()=>{
+  if(raf){stop();return}
+  if(t>=T)t=0;
+  const rate=Math.max(1,T/16);let last=null,hold=0;
+  const meetT=vt<VA?d/(VA-vt):null;
+  $('play').textContent='Pausa';
+  const step=now=>{
+    const dt=last===null?0:Math.min((now-last)/1000,.05);last=now;
+    if(hold>0)hold-=dt;
+    else{
+      const nt=t+dt*rate;
+      if(meetT!==null&&t<meetT&&nt>=meetT){t=meetT;hold=1.5}else t=Math.min(nt,T);
+    }
+    drawRace();
+    if(t>=T){stop();return}
+    raf=requestAnimationFrame(step);
+  };
+  raf=requestAnimationFrame(step);
+};
+$('time').oninput=()=>{stop();t=$('time').value/1000*T;drawRace()};
+
+function reset(){
+  d=+$('d').value;vt=+$('vt').value;k=0;stop();
+  T=vt<VA?1.6*d/(VA-vt):60;t=0;
+  $('dv').textContent=f(d)+' m';$('vtv').textContent=f(vt)+' m/s';$('rv').textContent=f(vt)+' / 10 = '+f(r());
+  $('play').textContent='Correr';
+  drawZeno();drawSum();drawRace();
+}
+$('d').oninput=$('vt').oninput=reset;
+$('next').onclick=()=>{if(k<MAX){k++;drawZeno();drawSum()}};
+$('prev').onclick=()=>{if(k>0){k--;drawZeno();drawSum()}};
+$('zero').onclick=()=>{k=0;drawZeno();drawSum()};
+
+function boot(data){
+  if(data&&data.d){$('d').value=data.d;$('vt').value=data.vt}
+  reset();
+  if(data&&data.k){k=data.k;drawZeno();drawSum()}
+}
+window.claude?.hot?.snapshot(()=>({d,vt,k}));
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+})();
+</script>
+</body>
+</html>
