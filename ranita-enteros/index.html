@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La ranita de los enteros</title>
+<meta name="claude:search" content="Página interactiva de práctica de 1.º ESO sobre suma y resta de números enteros. Cada ejercicio tiene un reto con cronómetro de cuenta atrás, la solución y una explicación paso a paso con una ranita que salta por la recta numérica. Se maneja con el teclado o un mando de presentaciones. Aspecto de cuaderno cuadriculado con una ranita verde.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Diseño: cuaderno cuadriculado. Derecha/positivo = azul, izquierda/negativo = naranja (apto para daltonismo), amarillo = signos seguidos. */
+:root{
+  --paper:#fbfaf2; --grid:#d7e4ee; --ink:#18242f; --muted:#556877; --card:#ffffff; --line:#cdd8e0;
+  --frog:#2f9e5f; --frog-d:#1d7443; --pos:#1565b8; --neg:#c24d06; --hi:#ffd84a; --hi-soft:#fff2b5;
+  --disp:'Fredoka','Trebuchet MS','Segoe UI',system-ui,sans-serif;
+  --body:'Nunito','Segoe UI',system-ui,-apple-system,sans-serif;
+  color-scheme:light;
+}
+html,body{height:100%;margin:0}
+html{font-size:clamp(13px,calc(.9vw + .8vh),28px)}
+body{font-family:var(--body);color:var(--ink);background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:1.6rem 1.6rem;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pos);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div class="brand"><svg viewBox="-34 -56 68 60" width="34" height="30" aria-hidden="true" id="logo"></svg><span>La ranita de los enteros</span></div>
+    <nav id="chips" aria-label="Bloques de la sesión"></nav>
+  </header>
+  <main id="stage" aria-live="polite"></main>
+  <footer id="foot">
+    <div class="hint" id="hint"></div>
+    <div class="prog" id="prog" aria-hidden="true"></div>
+    <div class="ctrl">
+      <span class="clock" id="clock" title="Tiempo de sesión"></span>
+      <button class="btn ic" id="bSound" title="Sonido (M)">Sonido</button>
+      <button class="btn ic" id="bFull" title="Pantalla completa (F)">Pantalla</button>
+      <button class="btn ic" id="bHelp" title="Ayuda (H)">?</button>
+      <button class="btn" id="bPrev" title="Atrás (←)">◀ Atrás</button>
+      <button class="btn pri" id="bNext" title="Siguiente (→ o espacio)">Siguiente ▶</button>
+    </div>
+  </footer>
+</div>
+<div id="help" class="overlay" hidden>
+  <div class="card helpcard" role="dialog" aria-label="Atajos de teclado">
+    <h2>Atajos</h2>
+    <dl>
+      <dt><kbd>→</kbd> <kbd>Espacio</kbd> <kbd>Intro</kbd> <kbd>Av Pág</kbd></dt><dd>Siguiente (en un reto, el primero arranca el cronómetro)</dd>
+      <dt><kbd>←</kbd> <kbd>Re Pág</kbd></dt><dd>Atrás</dd>
+      <dt><kbd>N</kbd> / <kbd>B</kbd></dt><dd>Bloque siguiente / bloque anterior (sirve para saltar el reto extra)</dd>
+      <dt><kbd>P</kbd></dt><dd>Pausar o reanudar el cronómetro</dd>
+      <dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Sumar o restar 15 segundos</dd>
+      <dt><kbd>M</kbd> · <kbd>F</kbd> · <kbd>H</kbd></dt><dd>Sonido · pantalla completa · esta ayuda</dd>
+    </dl>
+    <p class="note">Cada ejercicio sigue el mismo ritmo: reto con tiempo, solución y explicación paso a paso. Los ejercicios marcados como extra son opcionales si sobra tiempo.</p>
+    <button class="btn pri" id="bCloseHelp">Cerrar</button>
+  </div>
+</div>
+
+<style>
+/* ---------- estructura ---------- */
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+#top{display:flex;align-items:center;gap:1rem;padding:.55rem 1.2rem;background:rgba(251,250,242,.95);border-bottom:2px solid var(--line)}
+.brand{display:flex;align-items:center;gap:.55rem;font-family:var(--disp);font-weight:600;font-size:1.15rem;white-space:nowrap;color:var(--frog-d)}
+#chips{display:flex;gap:.4rem;overflow-x:auto;flex:1;min-width:0;padding:.1rem}
+.chip{border:2px solid var(--line);background:#fff;border-radius:.7rem;padding:.25rem .7rem;cursor:pointer;text-align:left;line-height:1.15;white-space:nowrap;font-weight:800;font-size:.9rem}
+.chip small{display:block;font-weight:700;color:var(--muted);font-size:.72rem}
+.chip.past{background:#e7f3ec;border-color:#b9dcc6}
+.chip.on{background:var(--frog);border-color:var(--frog-d);color:#fff}
+.chip.on small{color:#e3f6ea}
+#stage{min-height:0;padding:.8rem 1.4rem;display:flex;flex-direction:column;overflow:hidden}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:.8rem}
+#foot{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.8fr) auto;gap:1rem;align-items:center;padding:.5rem 1.2rem;border-top:2px solid var(--line);background:rgba(251,250,242,.96)}
+.hint{font-weight:800;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint kbd,.helpcard kbd{font:800 .85em var(--body);border:2px solid var(--line);border-bottom-width:4px;border-radius:.4rem;padding:.02rem .4rem;background:#fff}
+.prog{display:flex;gap:3px;height:.65rem}
+.prog i{display:block;position:relative;background:#dde6eb;border-radius:99px;overflow:hidden}
+.prog i b{position:absolute;inset:0 auto 0 0;background:var(--frog)}
+.prog i.on{background:#b4c6d2}
+.ctrl{display:flex;gap:.4rem;align-items:center}
+.clock{font-weight:700;font-size:.85rem;color:var(--muted);text-align:right;line-height:1.15;white-space:nowrap;font-variant-numeric:tabular-nums}
+.clock b{color:var(--ink);font-size:1.1em}
+.clock.late{color:var(--neg)}
+.btn{border:2px solid var(--line);background:#fff;border-radius:.7rem;padding:.35rem .8rem;cursor:pointer;font-weight:800}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--frog);border-color:var(--frog-d);color:#fff}
+.btn.ic{padding:.35rem .6rem;font-size:.8rem}
+.btn[disabled]{opacity:.45;cursor:default}
+.card{background:var(--card);border:2px solid var(--line);border-radius:1.2rem;box-shadow:0 .25rem 0 rgba(24,36,47,.08)}
+.overlay{position:fixed;inset:0;background:rgba(24,36,47,.55);display:grid;place-items:center;z-index:10}
+.overlay[hidden]{display:none}
+.helpcard{padding:1.4rem 1.8rem;max-width:44rem;display:flex;flex-direction:column;gap:.7rem}
+.helpcard h2{margin:0;font-family:var(--disp)}
+.helpcard dl{display:grid;grid-template-columns:auto 1fr;gap:.5rem 1.2rem;margin:0;align-items:center}
+.helpcard dt{white-space:nowrap}.helpcard dd{margin:0;font-weight:700}
+.helpcard .note{margin:0;color:var(--muted);font-weight:700}
+.helpcard .btn{align-self:flex-end}
+
+/* ---------- elementos comunes ---------- */
+.expr{font-family:var(--disp);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.1}
+.expr.xl{font-size:6.2rem}.expr.l{font-size:4.9rem}.expr.m{font-size:4rem}.expr.s{font-size:3.2rem}
+mark{background:var(--hi);color:inherit;border-radius:.25em;padding:0 .1em;box-shadow:0 .09em 0 rgba(24,36,47,.25)}
+mark.par{background:#ffe79a}
+.sg{color:var(--neg)}
+.r{color:var(--pos)}.l{color:var(--neg)}
+b.no,b.si{border-radius:.4rem;padding:0 .4rem;font-weight:800}
+b.no{background:#dde5ec;color:#33475a}
+b.si{background:var(--hi);color:var(--ink)}
+.tag{align-self:flex-start;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.78rem;background:var(--frog);color:#fff;padding:.18rem .65rem;border-radius:.5rem;white-space:nowrap}
+.tag.extra{background:#44566a}
+.tag.demo{background:var(--pos)}
+.rulebar{display:flex;align-items:center;gap:.9rem;background:#fff;border:2px solid var(--line);border-left:.55rem solid var(--frog);border-radius:.8rem;padding:.4rem .9rem;font-weight:800;flex:none}
+.rb-n{font-family:var(--disp);color:var(--frog-d);white-space:nowrap}
+.rb-r{margin-left:auto;background:var(--hi-soft);padding:.12rem .7rem;border-radius:.5rem;text-align:right}
+.eq{color:var(--muted)}
+.ans{display:inline-block;min-width:1.1em;text-align:center;background:var(--frog);color:#fff;border-radius:.28em;padding:0 .22em}
+.ans.q{background:#e3eaef;color:var(--muted)}
+.ans.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(.4);opacity:.2}100%{transform:scale(1);opacity:1}}
+@keyframes inr{0%{transform:translateY(.8rem);opacity:0}100%{transform:none;opacity:1}}
+@keyframes pulse{50%{transform:scale(1.07)}}
+
+/* ---------- inicio ---------- */
+.title{display:grid;grid-template-columns:1.15fr .85fr;grid-template-rows:minmax(0,1fr) auto;gap:.8rem 2rem;align-items:center}
+.t-left{display:flex;flex-direction:column;gap:.5rem;min-width:0}
+.kicker{font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-size:.9rem}
+.title h1{font-family:var(--disp);font-weight:700;font-size:5.2rem;line-height:.95;margin:.1rem 0;color:var(--frog-d);text-wrap:balance}
+.lead{font-size:1.45rem;font-weight:700;margin:0 0 .4rem;max-width:30ch}
+.routine{display:flex;gap:.7rem;list-style:none;padding:0;margin:.4rem 0 0;flex-wrap:wrap}
+.routine li{display:flex;align-items:center;gap:.6rem;background:#fff;border:2px solid var(--line);border-radius:.9rem;padding:.5rem .9rem;font-weight:700;font-size:1.05rem}
+.routine i{font:700 1.2rem var(--disp);font-style:normal;background:var(--frog);color:#fff;border-radius:50%;width:1.9rem;height:1.9rem;display:grid;place-items:center;flex:none}
+.t-right{display:flex;flex-direction:column;align-items:center;gap:.6rem;min-height:0}
+.bigfrog{width:min(100%,24rem);max-height:34vh;height:auto}
+.legend{display:flex;gap:1rem;font-weight:800;font-size:1.1rem;flex-wrap:wrap;justify-content:center}
+.legend span{background:#fff;border:2px solid var(--line);border-radius:.7rem;padding:.2rem .8rem}
+.plan{grid-column:1/-1;padding:.7rem 1rem .4rem}
+.plan h3{margin:0 0 .4rem;font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.pbar{display:flex;gap:3px;height:2.6rem}
+.pbar div{border-radius:.5rem;display:grid;place-items:center;font-weight:800;font-size:.8rem;color:#fff;background:var(--frog);overflow:hidden;white-space:nowrap;min-width:0;padding:0 .2rem}
+.pbar div.i{background:#44566a}.pbar div.f{background:var(--pos)}.pbar div.c{background:#8a9aa8}
+.pticks{position:relative;height:1.1rem;margin-top:.15rem}
+.pticks span{position:absolute;transform:translateX(-50%);font-size:.72rem;font-weight:800;color:var(--muted)}
+
+/* ---------- detector ---------- */
+.det{align-items:stretch}
+.det-q{font-family:var(--disp);font-size:3.4rem;margin:.1rem 0 0;font-weight:600;text-align:center}
+.det-sub{text-align:center;font-weight:700;font-size:1.2rem;color:var(--muted)}
+.det-cards{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1.2rem}
+.det-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;padding:1rem 1.2rem;opacity:0;transform:translateY(1rem);transition:opacity .4s,transform .4s;min-width:0}
+.det-card.show{opacity:1;transform:none}
+.det-card .expr{margin-bottom:.4rem}
+.det-card p{margin:0;font-size:1.3rem;font-weight:700;text-align:center;max-width:26ch;line-height:1.3}
+.det-card .big{font-family:var(--disp);font-weight:700;font-size:2.4rem}
+.verdict{font:700 2rem var(--disp);border-radius:.6rem;padding:0 1rem}
+.det-punch{text-align:center;font-size:1.6rem;font-weight:800;opacity:0;transition:opacity .4s;min-height:2.2rem}
+.det-punch.show{opacity:1}
+.det-punch b{font-family:var(--disp);font-size:1.3em}
+
+/* ---------- reto ---------- */
+.ch-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.4rem;align-items:center}
+.ch-left{display:flex;flex-direction:column;gap:.6rem;min-width:0}
+.ex-card{padding:1.2rem 1.6rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;min-height:11rem}
+.ex-card .tag{align-self:flex-start}
+.cards2{display:flex;flex-direction:column;gap:.7rem}
+.cards2 .ex-card{min-height:0;flex-direction:row;justify-content:flex-start;gap:1.2rem;padding:.8rem 1.4rem}
+.cards2 .ex-card .tag{font-size:1.2rem;padding:.1rem .8rem;align-self:center}
+.cards2 .ex-card .expr{margin:0 auto}
+.tm{display:flex;flex-direction:column;align-items:center;gap:.9rem;min-width:0}
+.timer{position:relative;width:min(100%,21rem,46vh);aspect-ratio:1}
+.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
+.timer .bg{stroke:#e0e8ee}.timer .fg{stroke:var(--frog);transition:stroke .3s}
+.timer .digits{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--disp);font-weight:600;font-size:4.6rem;font-variant-numeric:tabular-nums;line-height:1}
+.timer .digits small{font:800 1rem var(--body);color:var(--muted);margin-top:.4rem;text-align:center;min-height:1.3rem}
+.timer.warn .fg{stroke:#e0a100}
+.timer.low .fg{stroke:var(--neg)}.timer.low .digits span{color:var(--neg);animation:pulse 1s infinite}
+.timer.done .fg{stroke:var(--neg)}.timer.done .digits span{color:var(--neg)}.timer.done .digits small{color:var(--neg);font-size:1.5rem}
+.tbtns{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:center}
+
+/* ---------- solución ---------- */
+.sol-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2rem}
+.sol-body .row{display:flex;align-items:center;gap:1.4rem}
+.sol-body .row .tag{align-self:center;font-size:1.1rem}
+.sol-body .expr .ans{padding:0 .3em}
+.sol-note{font-size:1.4rem;font-weight:800;color:var(--muted)}
+
+/* ---------- explicación ---------- */
+.ex-head{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;flex:none}
+.ex-head .expr{font-size:3.3rem;white-space:normal}
+.ex-head .expr.hd2{font-size:2.6rem}
+.ex-head .rw{color:var(--ink)}
+.tp,.tn{border-radius:.3em;padding:0 .14em}
+.tp{color:var(--pos);background:#e3eefb}
+.tn{color:var(--neg);background:#fbe8d9}
+.st b .tp,.st b .tn{font-size:1em}
+.ex-head .rw i{font-style:normal;color:var(--muted)}
+.linebox{flex:none;display:flex;justify-content:center;background:#fff;border:2px solid var(--line);border-radius:1rem;padding:.2rem .6rem}
+.linebox svg{width:100%;height:auto;max-height:29vh}
+.steps{list-style:none;margin:0;padding:.2rem .3rem;display:flex;flex-direction:column;gap:.25rem;overflow-y:auto;min-height:0;flex:1}
+.st{display:grid;grid-template-columns:1.7rem 1fr;gap:.7rem;align-items:start;font-size:1.02rem;line-height:1.25;font-weight:700;padding:.1rem .6rem;border-radius:.8rem;color:#33475a}
+.st .n{font:700 .9rem var(--disp);background:#dfe7ed;color:var(--ink);border-radius:50%;width:1.6rem;height:1.6rem;display:grid;place-items:center}
+.st small{display:block;font-weight:700;color:var(--muted);font-size:.82em}
+.st.now{font-size:1.5rem;color:var(--ink);background:var(--hi-soft);animation:inr .35s ease-out;padding:.3rem .6rem}
+.st.now .n{background:var(--frog);color:#fff;width:1.9rem;height:1.9rem;font-size:1rem}
+.st.now.fin{background:#dff3e6}
+.twin-rows{flex:none;display:flex;flex-direction:column;gap:.5rem}
+.trow{display:flex;flex-direction:column;gap:.1rem;background:#fff;border:2px solid var(--line);border-radius:1rem;padding:.3rem .8rem .1rem}
+.thead{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+.thead .tag{font-size:1rem;align-self:center}
+.thead .expr{font-size:2.1rem}
+.trow svg{width:100%;height:auto;max-height:18vh}
+
+/* recta numérica (svg) */
+.nl{display:block}
+.nl .ax{stroke:#18242f;stroke-width:3}.nl .axh{fill:#18242f}
+.nl .tk{stroke:#18242f;stroke-width:2}.nl .tk.z{stroke-width:4}
+.nl .tl{font:700 22px var(--disp);text-anchor:middle;fill:#44566a}
+.nl .tl.n{fill:var(--neg)}.nl .tl.p{fill:var(--pos)}.nl .tl.z{fill:#18242f;font-size:27px}
+.nl .side{font:800 19px var(--body)}.nl .side.n{fill:var(--neg)}.nl .side.p{fill:var(--pos)}
+.nl .arc{fill:none;stroke-width:6;stroke-linecap:round}
+.nl .arc.r{stroke:var(--pos)}.nl .arc.l{stroke:var(--neg)}
+.nl .hl{font:700 31px var(--disp);text-anchor:middle;paint-order:stroke;stroke:#fff;stroke-width:9px;stroke-linejoin:round}
+.nl .hl.r{fill:var(--pos)}.nl .hl.l{fill:var(--neg)}
+.nl.c .hl{font-size:25px}
+.nl .flag{fill:rgba(255,216,74,.65);stroke:#d9a400;stroke-width:3}
+
+/* ---------- cierre y ficha ---------- */
+.sum-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.sum-card{padding:1rem 1.3rem;display:flex;flex-direction:column;gap:.5rem;justify-content:center}
+.sum-card h3{margin:0;font-family:var(--disp);font-size:1.5rem;color:var(--frog-d)}
+.sum-card .expr{font-size:2.5rem}
+.sum-card p{margin:0;font-weight:700;font-size:1.2rem;line-height:1.3}
+.ficha{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.6rem;align-items:center}
+.ficha h2{font-family:var(--disp);font-size:3.4rem;margin:0 0 .6rem;color:var(--frog-d)}
+.ficha ul{margin:0;padding-left:1.2rem;font-size:1.35rem;font-weight:700;line-height:1.5}
+
+@media (max-width:900px){
+  html{font-size:13px}
+  #stage{overflow:auto}
+  #foot{grid-template-columns:1fr;gap:.5rem}
+  .ctrl{flex-wrap:wrap}
+  .title,.ch-body,.det-cards,.sum-grid,.ficha{grid-template-columns:1fr}
+  .title h1{font-size:3.6rem}
+  .expr.xl{font-size:4.2rem}.expr.l{font-size:3.4rem}.expr.m{font-size:2.8rem}.expr.s{font-size:2.2rem}
+}
+</style>
+
+<script>
+(()=>{
+'use strict';
+const MI='−';
+const fmt=n=>(n<0?MI:'')+Math.abs(n);
+const sfmt=n=>(n<0?MI:'+')+Math.abs(n);
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const $=(s,r=document)=>r.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in (a||{}))e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function toggleFull(){try{const r=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const plain=h=>h.replace(/<[^>]+>/g,'');
+const sg=(t)=>`<span class="sg">${t}</span>`;
+const colorTerms=ts=>ts.map((t,i)=>'<span class="'+(t<0?'tn':'tp')+'">'+(i===0?(t<0?MI:''):(t<0?MI+' ':'+ '))+Math.abs(t)+'</span>').join(' ');
+const S=(h,rw)=>({h,rw:rw||null});
+
+/* ================= DATOS ================= */
+const BLOCKS=[
+  {name:'Inicio',plan:[0,2]},
+  {name:'Saltos',plan:[2,9],rule:'+ salta a la derecha → · ← − salta a la izquierda'},
+  {name:'Signos seguidos',plan:[9,16],rule:'iguales → +   ·   distintos → −'},
+  {name:'Paréntesis',plan:[16,23],rule:'+( ) lo deja igual   ·   −( ) cambia todos los signos de dentro'},
+  {name:'Varios números',plan:[23,30],rule:'junta las derechas y junta las izquierdas'},
+  {name:'Pares gemelos',plan:[30,34],rule:'¿hay dos signos seguidos?'},
+  {name:'Ficha',plan:[34,45]}
+];
+
+const NOSEG='¿Signos seguidos? <b class="no">NO</b>';
+const SISEG='¿Signos seguidos? <b class="si">SÍ</b>';
+
+const EX=[
+/* ---- Bloque 1 ---- */
+{id:'1d',block:1,kind:'demo',expr:'2 '+MI+' 6',terms:[2,-6],answer:-4,
+ pre:[S('Cada número es un salto: <b class="r">+ → a la derecha</b>, <b class="l">'+MI+' → a la izquierda</b>.')],
+ closing:'Va 2 a la derecha y vuelve 6 a la izquierda: se pasa 4 del 0.'},
+{id:'1a',block:1,kind:'reto',time:45,expr:MI+'5 '+MI+' 4',hi:sg(MI)+'5 '+sg(MI)+'4',terms:[-5,-4],answer:-9,
+ pre:[S(NOSEG+': entre los dos '+MI+' está el 5. Solo hay saltos.')],
+ closing:'Los dos saltos van a la izquierda: se suman, 5 + 4 = 9.'},
+{id:'1b',block:1,kind:'reto',time:60,expr:MI+'4 + 9',terms:[-4,9],answer:5,
+ pre:[S(NOSEG+'. Solo hay saltos.')],
+ notes:[null,'Cruza el 0 y sigue.'],
+ closing:'9 a la derecha y 4 a la izquierda: sobran 5 a la derecha.'},
+{id:'1x',block:1,kind:'extra',time:45,expr:'3 '+MI+' 7',terms:[3,-7],answer:-4,
+ pre:[S(NOSEG+'. Solo hay saltos.')],
+ closing:'Va 3 a la derecha y vuelve 7 a la izquierda: se pasa 4 del 0.'},
+/* ---- Bloque 2 ---- */
+{id:'2d',block:2,kind:'demo',expr:'4 '+MI+' ('+MI+'2)',hi:'4 <mark>'+MI+' ('+MI+'</mark>2)',terms:[4,2],answer:6,
+ pre:[S(SISEG+': el '+MI+' y el '+MI+' (el paréntesis no cuenta).'),
+      S('<b>Iguales → +</b> · <b>distintos → '+MI+'</b>. Aquí son iguales: ponemos <b>+</b>.','4 + 2')],
+ closing:'Quitamos los signos seguidos y la ranita salta dos veces a la derecha.'},
+{id:'2a',block:2,kind:'reto',time:60,expr:'7 + ('+MI+'10)',hi:'7 <mark>+ ('+MI+'</mark>10)',terms:[7,-10],answer:-3,
+ pre:[S(SISEG+': el + y el '+MI+'.'),S('Son <b>distintos</b>: ponemos <b>'+MI+'</b>.','7 '+MI+' 10')],
+ closing:'Va 7 a la derecha y vuelve 10 a la izquierda: se pasa 3 del 0.'},
+{id:'2b',block:2,kind:'reto',time:60,expr:MI+'3 '+MI+' ('+MI+'8)',hi:MI+'3 <mark>'+MI+' ('+MI+'</mark>8)',terms:[-3,8],answer:5,
+ pre:[S(SISEG+': el '+MI+' de delante del paréntesis y el '+MI+' de dentro. El '+MI+' del 3 va solo.'),
+      S('Son <b>iguales</b>: ponemos <b>+</b>.',MI+'3 + 8')],
+ closing:'Va 3 a la izquierda y salta 8 a la derecha: sobran 5.'},
+{id:'2x',block:2,kind:'extra',time:60,expr:MI+'6 '+MI+' (+4)',hi:MI+'6 <mark>'+MI+' (+</mark>4)',terms:[-6,-4],answer:-10,
+ pre:[S(SISEG+': el '+MI+' y el +.'),S('Son <b>distintos</b>: ponemos <b>'+MI+'</b>.',MI+'6 '+MI+' 4')],
+ closing:'Los dos saltos van a la izquierda: 6 + 4 = 10.'},
+/* ---- Bloque 3 ---- */
+{id:'3d',block:3,kind:'demo',expr:'10 '+MI+' (3 '+MI+' 8)',hi:'10 <mark class="par">'+MI+'</mark>(3 '+MI+' 8)',terms:[10,-3,8],answer:15,
+ pre:[S('Hay un <b>'+MI+'</b> delante del paréntesis: <b>cambia el signo de todo lo de dentro</b>.'),
+      S('El <b>3</b> (lleva un + escondido) pasa a <b class="l">'+MI+'3</b> y el <b>'+MI+'8</b> pasa a <b class="r">+8</b>.','10 '+MI+' 3 + 8')],
+ closing:'Primero quitamos el paréntesis; después es solo una ranita saltando.'},
+{id:'3a',block:3,kind:'reto',time:60,expr:'8 + (5 '+MI+' 9)',hi:'8 <mark class="par">+</mark>(5 '+MI+' 9)',terms:[8,5,-9],answer:4,
+ pre:[S('Hay un <b>+</b> delante del paréntesis: lo de dentro <b>se queda igual</b>.'),
+      S('Quitamos el paréntesis sin cambiar nada.','8 + 5 '+MI+' 9')],
+ closing:'Dos saltos a la derecha (8 y 5) y uno de 9 a la izquierda.'},
+{id:'3b',block:3,kind:'reto',time:75,expr:MI+'4 '+MI+' ('+MI+'1 + 7)',hi:MI+'4 <mark class="par">'+MI+'</mark>('+MI+'1 + 7)',terms:[-4,1,-7],answer:-10,
+ pre:[S('Hay un <b>'+MI+'</b> delante del paréntesis: cambia el signo de todo lo de dentro.'),
+      S('El <b>'+MI+'1</b> pasa a <b class="r">+1</b> y el <b>+7</b> pasa a <b class="l">'+MI+'7</b>.',MI+'4 + 1 '+MI+' 7')],
+ closing:'4 a la izquierda, 1 a la derecha y 7 a la izquierda.'},
+{id:'3x',block:3,kind:'extra',time:75,expr:MI+'7 '+MI+' ('+MI+'3 '+MI+' 5)',hi:MI+'7 <mark class="par">'+MI+'</mark>('+MI+'3 '+MI+' 5)',terms:[-7,3,5],answer:1,
+ pre:[S('Hay un <b>'+MI+'</b> delante del paréntesis: cambia el signo de todo lo de dentro.'),
+      S('El <b>'+MI+'3</b> pasa a <b class="r">+3</b> y el <b>'+MI+'5</b> pasa a <b class="r">+5</b>.',MI+'7 + 3 + 5')],
+ closing:'Va 7 a la izquierda y vuelve 3 + 5 = 8 a la derecha.'},
+/* ---- Bloque 4 ---- */
+{id:'4d',block:4,kind:'demo',expr:'5 '+MI+' 8 + 4 '+MI+' 3',terms:[5,-8,4,-3],pos:[5,4],neg:[8,3],answer:-2,
+ pre:[S('Dos caminos: ir <b>acumulando</b> de dos en dos o <b>agrupar</b>. Hoy agrupamos: todas las derechas juntas y todas las izquierdas juntas.')],
+ check:'Comprobación acumulando: 5 '+MI+' 8 = '+MI+'3 → '+MI+'3 + 4 = 1 → 1 '+MI+' 3 = <b>'+MI+'2</b> ✓'},
+{id:'4a',block:4,kind:'reto',time:75,expr:MI+'6 + 9 '+MI+' 4 + 7',terms:[-6,9,-4,7],pos:[9,7],neg:[6,4],answer:6,
+ check:MI+'6 + 9 = 3 → 3 '+MI+' 4 = '+MI+'1 → '+MI+'1 + 7 = <b>6</b> ✓'},
+{id:'4b',block:4,kind:'reto',time:90,expr:MI+'3 '+MI+' 8 + 5 + 10 '+MI+' 6',terms:[-3,-8,5,10,-6],pos:[5,10],neg:[3,8,6],answer:-2,
+ check:MI+'3 '+MI+' 8 = '+MI+'11 → '+MI+'11 + 5 = '+MI+'6 → '+MI+'6 + 10 = 4 → 4 '+MI+' 6 = <b>'+MI+'2</b> ✓'},
+{id:'4x',block:4,kind:'extra',time:90,expr:'7 '+MI+' ('+MI+'3) + ('+MI+'10) '+MI+' 4',
+ hi:'7 <mark>'+MI+' ('+MI+'</mark>3) <mark>+ ('+MI+'</mark>10) '+MI+' 4',terms:[7,3,-10,-4],pos:[7,3],neg:[10,4],answer:-4,
+ pre:[S(SISEG+', dos veces: <b>'+MI+' ('+MI+'3)</b> y <b>+ ('+MI+'10)</b>.'),
+      S('<b>'+MI+' ('+MI+'3)</b>: iguales → <b class="r">+3</b> · <b>+ ('+MI+'10)</b>: distintos → <b class="l">'+MI+'10</b>.','7 + 3 '+MI+' 10 '+MI+' 4')],
+ check:'7 + 3 = 10 → 10 '+MI+' 10 = 0 → 0 '+MI+' 4 = <b>'+MI+'4</b> ✓'},
+/* ---- Bloque 5: pares gemelos ---- */
+{id:'5a',block:5,kind:'reto',twin:true,time:60,range:[-12,12],
+ A:{expr:MI+'7 '+MI+' 3',hi:sg(MI)+'7 '+sg(MI)+'3',terms:[-7,-3],answer:-10,
+    h:'<b>A</b> · '+NOSEG+'. Dos saltos a la izquierda: 7 + 3 = 10.'},
+ B:{expr:'7 '+MI+' ('+MI+'3)',hi:'7 <mark>'+MI+' ('+MI+'</mark>3)',terms:[7,3],answer:10,rw:'7 + 3',
+    h:'<b>B</b> · '+SISEG+' ('+MI+' '+MI+'): iguales → +. Queda <b>7 + 3</b>.'},
+ closing:'Mismos números y resultados opuestos: en B hay dos signos seguidos y en A no.'},
+{id:'5b',block:5,kind:'reto',twin:true,time:60,range:[-10,6],
+ A:{expr:MI+'2 '+MI+' 6',hi:sg(MI)+'2 '+sg(MI)+'6',terms:[-2,-6],answer:-8,
+    h:'<b>A</b> · '+NOSEG+'. Dos saltos a la izquierda: 2 + 6 = 8.'},
+ B:{expr:MI+'2 '+MI+' ('+MI+'6)',hi:MI+'2 <mark>'+MI+' ('+MI+'</mark>6)',terms:[-2,6],answer:4,rw:MI+'2 + 6',
+    h:'<b>B</b> · '+SISEG+' ('+MI+' '+MI+'): iguales → +. Queda <b>'+MI+'2 + 6</b>.'},
+ closing:'En A la ranita sigue hacia la izquierda; en B el paréntesis hace que vuelva a la derecha.'},
+{id:'5x',block:5,kind:'extra',twin:true,time:60,range:[-15,3],
+ A:{expr:MI+'9 + 4',hi:MI+'9 + 4',terms:[-9,4],answer:-5,
+    h:'<b>A</b> · '+NOSEG+'. 9 a la izquierda y 4 a la derecha.'},
+ B:{expr:MI+'9 + ('+MI+'4)',hi:MI+'9 <mark>+ ('+MI+'</mark>4)',terms:[-9,-4],answer:-13,rw:MI+'9 '+MI+' 4',
+    h:'<b>B</b> · '+SISEG+' (+ '+MI+'): distintos → '+MI+'. Queda <b>'+MI+'9 '+MI+' 4</b>.'},
+ closing:'En A la ranita vuelve 4 hacia la derecha; en B sigue 4 más hacia la izquierda.'}
+];
+
+/* ================= PREPARACIÓN ================= */
+function span(pts){
+  let lo=Math.min(0,...pts)-2, hi=Math.max(0,...pts)+2;
+  if(hi-lo<16){const e=16-(hi-lo);lo-=Math.floor(e/2);hi+=Math.ceil(e/2);}
+  return [lo,hi];
+}
+function prep(ex){
+  if(ex.twin){
+    ex.steps=[];
+    ['A','B'].forEach(k=>{
+      const q=ex[k];let p=0;
+      const hops=q.terms.map(t=>{const h={from:p,to:p+t,label:sfmt(t)};p+=t;return h;});
+      ex.steps.push({html:q.h,hops,line:k,rw:q.rw||null});
+    });
+    ex.steps.push({html:'<b>Conclusión:</b> '+ex.closing,hops:[],final:true});
+    return;
+  }
+  const steps=ex.steps=[];
+  (ex.pre||[]).forEach(s=>steps.push({html:s.h,rw:s.rw,hops:[]}));
+  const pts=[0];
+  if(ex.pos){
+    const sp=sum(ex.pos),sn=sum(ex.neg);
+    ex.sp=sp;ex.sn=sn;
+    steps.push({html:'Separamos. Derechas (<b>+</b>): <b class="r">'+ex.pos.join(', ')+'</b> · Izquierdas (<b>'+MI+'</b>): <b class="l">'+ex.neg.join(', ')+'</b>',hops:[],col:true});
+    steps.push({html:'Juntamos las derechas: <b class="r">'+ex.pos.join(' + ')+' = '+sp+'</b> · y las izquierdas: <b class="l">'+ex.neg.join(' + ')+' = '+sn+'</b>',hops:[]});
+    steps.push({html:'Cálculo intermedio: <b>'+colorTerms([sp,-sn])+'</b>',hops:[],grp:true});
+    steps.push({html:'Ahora salta la ranita: <b class="r">'+sp+' a la derecha</b> y <b class="l">'+sn+' a la izquierda</b>',hops:[{from:0,to:sp,label:'+'+sp},{from:sp,to:sp-sn,label:MI+sn}]});
+    steps.push({html:'Resultado: <b>'+fmt(ex.answer)+'</b><small>'+sp+' '+MI+' '+sn+' = '+fmt(ex.answer)+'</small>',hops:[],final:true});
+    if(ex.check)steps.push({html:ex.check,hops:[],tail:true});
+    pts.push(sp,sp-sn);
+  }else{
+    let p=0;
+    ex.terms.forEach((t,i)=>{
+      const d=t>0?'<b class="r">'+t+' a la derecha</b>':'<b class="l">'+(-t)+' a la izquierda</b>';
+      let html=(i===0?'Sale del 0 y salta ':'Salta ')+d;
+      if(ex.notes&&ex.notes[i])html+='<small>'+ex.notes[i]+'</small>';
+      steps.push({html,hops:[{from:p,to:p+t,label:sfmt(t)}]});
+      p+=t;pts.push(p);
+    });
+    steps.push({html:'Resultado: <b>'+fmt(ex.answer)+'</b>'+(ex.closing?'<small>'+ex.closing+'</small>':''),hops:[],final:true});
+  }
+  ex.range=span(pts);
+}
+
+/* ================= RANITA Y RECTA NUMÉRICA ================= */
+const FROG='<ellipse cx="-30" cy="-2" rx="10" ry="4.5" fill="#25804b"/><ellipse cx="30" cy="-2" rx="10" ry="4.5" fill="#25804b"/>'+
+ '<ellipse cx="-21" cy="-9" rx="17" ry="9" fill="#2a8a52"/><ellipse cx="21" cy="-9" rx="17" ry="9" fill="#2a8a52"/>'+
+ '<ellipse cx="0" cy="-24" rx="29" ry="21" fill="#3fb36e"/><ellipse cx="0" cy="-16" rx="19" ry="11.5" fill="#dbf3c9"/>'+
+ '<circle cx="-15" cy="-42" r="11" fill="#3fb36e"/><circle cx="15" cy="-42" r="11" fill="#3fb36e"/>'+
+ '<circle cx="-15" cy="-43" r="7.6" fill="#fff"/><circle cx="15" cy="-43" r="7.6" fill="#fff"/>'+
+ '<circle cx="-12.4" cy="-43" r="3.9" fill="#18242f"/><circle cx="17.6" cy="-43" r="3.9" fill="#18242f"/>'+
+ '<path d="M-9 -28 Q2 -20 14 -28" fill="none" stroke="#18242f" stroke-width="2.8" stroke-linecap="round"/>'+
+ '<circle cx="-21" cy="-26" r="3.4" fill="#ff9aa8" opacity=".85"/><circle cx="21" cy="-26" r="3.4" fill="#ff9aa8" opacity=".85"/>';
+let uid=0;
+class NumLine{
+  constructor(host,min,max,H,compact){
+    this.compact=!!compact;this.min=min;this.max=max;this.W=1200;this.H=H;this.pad=52;this.dead=false;this.id=++uid;
+    this.u=(this.W-2*this.pad)/(max-min);this.ay=H-74;this.pos=0;this.dir=1;
+    const svg=this.svg=el('svg',{viewBox:'0 0 '+this.W+' '+H,class:'nl'+(compact?' c':''),role:'img','aria-label':'Recta numérica con la ranita'},host);
+    const defs=el('defs',{},svg);
+    [['r','#1565b8'],['l','#c24d06']].forEach(([k,c])=>{
+      const m=el('marker',{id:'mk'+k+this.id,viewBox:'0 0 10 10',refX:'6',refY:'5',markerWidth:'4.2',markerHeight:'4.2',orient:'auto'},defs);
+      el('path',{d:'M0 0L10 5L0 10z',fill:c},m);
+    });
+    this.gFlag=el('g',{},svg);
+    el('line',{x1:this.pad-26,x2:this.W-this.pad+26,y1:this.ay,y2:this.ay,class:'ax'},svg);
+    el('path',{d:'M'+(this.pad-28)+' '+this.ay+' l14 -9 v18z',class:'axh'},svg);
+    el('path',{d:'M'+(this.W-this.pad+28)+' '+this.ay+' l-14 -9 v18z',class:'axh'},svg);
+    const every=this.u>=44?1:2;
+    for(let v=min;v<=max;v++){
+      const x=this.X(v),z=v===0;
+      el('line',{x1:x,x2:x,y1:this.ay-(z?17:9),y2:this.ay+(z?17:9),class:'tk'+(z?' z':'')},svg);
+      if(v%every===0||z){el('text',{x:x,y:this.ay+42,class:'tl '+(v<0?'n':v>0?'p':'z')},svg).textContent=fmt(v);}
+    }
+    el('text',{x:this.pad-20,y:H-6,class:'side n','text-anchor':'start'},svg).textContent='← izquierda (−)';
+    el('text',{x:this.W-this.pad+20,y:H-6,class:'side p','text-anchor':'end'},svg).textContent='derecha (+) →';
+    this.gArc=el('g',{},svg);
+    this.frog=el('g',{},svg);this.frog.innerHTML=FROG;
+    this.gLab=el('g',{},svg);
+    this.place(this.X(0),this.ay-6,0,1);
+  }
+  X(v){return this.pad+(v-this.min)*this.u;}
+  place(x,y,a,dir){this.frog.setAttribute('transform','translate('+x+' '+y+') rotate('+a+') scale('+(dir*1.1)+' 1.1)');}
+  geom(h,i){
+    const x1=this.X(h.from),x2=this.X(h.to),y=this.ay-6,len=Math.abs(x2-x1);
+    const ph=(this.compact?Math.min(50,18+len*.12):Math.min(88,24+len*.2))+(i%2)*(this.compact?20:24);
+    return {x1,x2,y,ph,dir:h.to>=h.from?1:-1};
+  }
+  drawArc(h,i,anim){
+    const g=this.geom(h,i),k=g.dir>0?'r':'l';
+    const path=el('path',{d:'M'+g.x1+' '+g.y+' Q'+(g.x1+g.x2)/2+' '+(g.y-2*g.ph)+' '+g.x2+' '+g.y,class:'arc '+k},this.gArc);
+    const lab=el('text',{x:(g.x1+g.x2)/2,y:g.y-g.ph-12,class:'hl '+k},this.gLab);lab.textContent=h.label;
+    if(anim){const L=path.getTotalLength();path.style.strokeDasharray=L;path.style.strokeDashoffset=L;lab.style.opacity=0;}
+    else path.setAttribute('marker-end','url(#mk'+k+this.id+')');
+    return {path,lab,g,k};
+  }
+  setState(hops){
+    this.gArc.innerHTML='';this.gLab.innerHTML='';
+    hops.forEach((h,i)=>this.drawArc(h,i,false));
+    const last=hops[hops.length-1];
+    this.pos=last?last.to:0;this.dir=last?(last.to>=last.from?1:-1):1;
+    this.place(this.X(this.pos),this.ay-6,0,this.dir);
+  }
+  hop(h,i){
+    return new Promise(res=>{
+      const a=this.drawArc(h,i,true),g=a.g,L=a.path.getTotalLength();
+      this.dir=g.dir;
+      const dur=Math.max(650,Math.min(1200,500+Math.abs(g.x2-g.x1)*.8));
+      const t0=performance.now();
+      const tick=now=>{
+        if(this.dead)return res();
+        const t=Math.min(1,(now-t0)/dur),s=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+        const x=g.x1+(g.x2-g.x1)*s,y=g.y-4*g.ph*s*(1-s);
+        this.place(x,y,g.dir*(-14+28*s)*(t<1?1:0),g.dir);
+        a.path.style.strokeDashoffset=L*(1-s);
+        if(t<1)requestAnimationFrame(tick);
+        else{a.path.setAttribute('marker-end','url(#mk'+a.k+this.id+')');a.lab.style.opacity=1;this.pos=h.to;this.place(g.x2,g.y,0,g.dir);res();}
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+  flag(v){
+    this.gFlag.innerHTML='';
+    el('circle',{cx:this.X(v),cy:this.ay+(this.compact?30:34),r:this.compact?21:28,class:'flag'},this.gFlag);
+  }
+  async celebrate(){
+    const x=this.X(this.pos),y0=this.ay-6;
+    for(let n=0;n<2&&!this.dead;n++){
+      await new Promise(r=>{const t0=performance.now();const f=now=>{if(this.dead)return r();const t=Math.min(1,(now-t0)/320);this.place(x,y0-30*4*t*(1-t),0,this.dir);if(t<1)requestAnimationFrame(f);else{this.place(x,y0,0,this.dir);r();}};requestAnimationFrame(f);});
+    }
+  }
+  destroy(){this.dead=true;}
+}
+
+/* ================= SONIDO Y CRONÓMETRO ================= */
+const audio={ctx:null,on:true};
+function beep(f,d,delay,vol){
+  if(!audio.on)return;
+  try{
+    if(!audio.ctx)audio.ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const c=audio.ctx;if(c.state==='suspended')c.resume();
+    const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+(delay||0);
+    o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.25,t+.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);
+    o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.05);
+  }catch(e){}
+}
+class Timer{
+  constructor(sec,onUpdate){this.t0=sec*1000;this.total=this.t0;this.rem=this.t0;this.state='ready';this.on=onUpdate;this.raf=0;this.last=0;this.lastSec=null;this.loop=this.loop.bind(this);}
+  start(){if(this.state==='running'||this.state==='done')return;this.state='running';this.last=performance.now();this.raf=requestAnimationFrame(this.loop);this.on(this);}
+  pause(){if(this.state!=='running')return;this.state='paused';cancelAnimationFrame(this.raf);this.on(this);}
+  toggle(){if(this.state==='running')this.pause();else this.start();}
+  add(s){
+    this.rem=Math.max(0,Math.min(this.rem+s*1000,3600000));this.total=Math.max(this.total,this.rem);
+    if(this.state==='done'&&this.rem>0)this.state='paused';
+    if(this.state==='running'&&this.rem<=0){this.finish();return;}
+    if(this.state!=='running'&&this.state!=='done'&&this.rem<=0){this.finish();return;}
+    this.on(this);
+  }
+  reset(){cancelAnimationFrame(this.raf);this.rem=this.t0;this.total=this.t0;this.state='ready';this.lastSec=null;this.on(this);}
+  finish(){cancelAnimationFrame(this.raf);this.rem=0;this.state='done';beep(880,.22,0);beep(880,.22,.32);beep(1175,.6,.64);this.on(this);}
+  loop(now){
+    this.rem-=now-this.last;this.last=now;
+    const sec=Math.ceil(this.rem/1000);
+    if(sec!==this.lastSec){this.lastSec=sec;if(sec>0&&sec<=5)beep(660,.07,0,.12);}
+    if(this.rem<=0){this.finish();return;}
+    this.on(this);this.raf=requestAnimationFrame(this.loop);
+  }
+  destroy(){cancelAnimationFrame(this.raf);}
+}
+
+/* ================= PANTALLAS ================= */
+const ITEMS=[{type:'title',block:0},{type:'det',block:0}];
+[1,2,3,4,5].forEach(b=>EX.filter(e=>e.block===b).forEach(e=>ITEMS.push({type:'ex',block:b,ex:e})));
+ITEMS.push({type:'sum',block:6},{type:'ficha',block:6});
+const screens=[];
+ITEMS.forEach((it,ii)=>{
+  const push=o=>screens.push(Object.assign({it,ii,block:it.block,ex:it.ex},o));
+  if(it.type==='title')push({ph:'title'});
+  else if(it.type==='det'){for(let k=0;k<=3;k++)push({ph:'det',k});}
+  else if(it.type==='ex'){
+    prep(it.ex);
+    if(it.ex.kind!=='demo'){push({ph:'challenge'});push({ph:'solution'});}
+    for(let k=1;k<=it.ex.steps.length;k++)push({ph:'explain',k});
+  }else push({ph:it.type});
+});
+
+const kindLabel=ex=>ex.kind==='demo'?'Recordatorio · ejemplo resuelto':ex.kind==='extra'?'Reto extra · si sobra tiempo':ex.twin?'Reto · pares gemelos':'Reto';
+const kindCls=ex=>ex.kind==='demo'?'demo':ex.kind==='extra'?'extra':'';
+const sizeCls=(t,cap)=>{const n=plain(t).length;let c=n<=9?'xl':n<=13?'l':n<=15?'m':'s';if(cap==='l'&&c==='xl')c='l';return c;};
+const ruleBar=b=>{const B=BLOCKS[b];return B.rule?'<div class="rulebar"><span class="rb-n">Bloque '+b+' · '+B.name+'</span><span class="rb-r">'+B.rule+'</span></div>':'';};
+const RING=2*Math.PI*88;
+const timerHTML=()=>'<div class="tm"><div class="timer ready" id="timer"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="bg" cx="100" cy="100" r="88" fill="none" stroke-width="16"/><circle class="fg" id="tfg" cx="100" cy="100" r="88" fill="none" stroke-width="16" stroke-linecap="round" stroke-dasharray="'+RING+'" stroke-dashoffset="0"/></svg><div class="digits"><span id="tdig">0:00</span><small id="tlab"></small></div></div>'+
+ '<div class="tbtns"><button class="btn" data-a="t-15">'+MI+'15 s</button><button class="btn" data-a="tp" id="tpb">Empezar</button><button class="btn" data-a="t+15">+15 s</button><button class="btn" data-a="tr">Reiniciar</button></div></div>';
+
+function planHTML(){
+  const seg=[[2,'Inicio','i'],[7,'1 Saltos',''],[7,'2 Signos seguidos',''],[7,'3 Paréntesis',''],[7,'4 Varios números',''],[4,'5 Gemelos',''],[1,'','c'],[10,'Ficha · 10′','f']];
+  const ticks=[0,2,9,16,23,30,35,45];
+  return '<div class="card plan"><h3>Plan de la sesión · 45 minutos</h3><div class="pbar">'+seg.map(s=>'<div class="'+s[2]+'" style="flex:'+s[0]+'">'+s[1]+'</div>').join('')+'</div><div class="pticks">'+ticks.map(m=>'<span style="left:'+(m/45*100)+'%">'+m+'′</span>').join('')+'</div></div>';
+}
+
+const VIEWS={
+title:()=>'<div class="screen title"><div class="t-left"><div class="kicker">1.º ESO · Matemáticas</div><h1>La ranita de los enteros</h1><p class="lead">Sumas y restas con saltos, signos seguidos y paréntesis.</p>'+
+  '<ol class="routine"><li><i>1</i><span><b>Reto</b> con cronómetro</span></li><li><i>2</i><span><b>Solución</b>: ¿lo tenías?</span></li><li><i>3</i><span><b>Explicación</b> con la ranita</span></li></ol></div>'+
+  '<div class="t-right"><svg class="bigfrog" viewBox="-48 -62 96 66" aria-hidden="true">'+FROG+'</svg><div class="legend"><span class="r">+ salta a la derecha →</span><span class="l">← '+MI+' salta a la izquierda</span></div></div>'+planHTML()+'</div>',
+
+det:sc=>{const k=sc.k;
+ return '<div class="screen det"><h2 class="det-q">¿Hay <mark>dos signos seguidos</mark>?</h2><div class="det-sub">Antes de cada ejercicio, la ranita se hace esta pregunta.</div><div class="det-cards">'+
+ '<article class="card det-card '+(k>=1?'show':'')+'"><div class="expr xl">'+sg(MI)+'5 '+sg(MI)+'4</div><div class="verdict no" style="background:#dde5ec;color:#33475a">NO</div><p>Entre los dos '+MI+' está el 5: <b>no están seguidos</b>. No hay regla de signos, solo <b>dos saltos a la izquierda</b>.</p><div class="big">'+MI+'5 '+MI+' 4 = <span class="l">'+MI+'9</span></div></article>'+
+ '<article class="card det-card '+(k>=2?'show':'')+'"><div class="expr xl">5 <mark>'+MI+' ('+MI+'</mark>4)</div><div class="verdict" style="background:var(--hi)">SÍ</div><p>El '+MI+' y el '+MI+' están <b>seguidos</b> (el paréntesis no cuenta). Iguales → <b>+</b>.</p><div class="big">5 + 4 = <span class="r">9</span></div></article>'+
+ '</div><div class="det-punch '+(k>=3?'show':'')+'">Mismos números, dos resultados: <b class="l">'+MI+'9</b> y <b class="r">9</b>. Lo decide el detector.</div></div>';},
+
+challenge:sc=>{const ex=sc.ex;let left;
+ if(ex.twin)left='<span class="tag '+kindCls(ex)+'">'+kindLabel(ex)+'</span><div class="cards2">'+['A','B'].map(k=>'<div class="card ex-card"><span class="tag">'+k+'</span><div class="expr '+sizeCls(ex[k].expr,'l')+'">'+ex[k].expr+'</div></div>').join('')+'</div>';
+ else left='<div class="card ex-card"><span class="tag '+kindCls(ex)+'">'+kindLabel(ex)+'</span><div class="expr '+sizeCls(ex.expr)+'">'+ex.expr+'</div></div>';
+ return '<div class="screen challenge">'+ruleBar(sc.block)+'<div class="ch-body"><div class="ch-left">'+left+'</div>'+timerHTML()+'</div></div>';},
+
+solution:sc=>{const ex=sc.ex;let body;
+ if(ex.twin)body=['A','B'].map(k=>'<div class="row"><span class="tag">'+k+'</span><div class="expr l">'+ex[k].expr+' <span class="eq">=</span> <span class="ans pop">'+fmt(ex[k].answer)+'</span></div></div>').join('');
+ else body='<div class="row"><div class="expr xl">'+ex.expr+' <span class="eq">=</span> <span class="ans pop">'+fmt(ex.answer)+'</span></div></div>';
+ return '<div class="screen">'+ruleBar(sc.block)+'<div class="sol-body">'+body+'<div class="sol-note">¿Lo tenías? Ahora vemos cómo salta la ranita.</div></div></div>';},
+
+explain:sc=>{
+ const ex=sc.ex,k=sc.k,vis=ex.steps.slice(0,k),cur=vis[vis.length-1];
+ const fin=vis.some(s=>s.final);
+ const stepsHTML='<ol class="steps" id="steps">'+vis.map((s,i)=>'<li class="st'+(i===k-1?' now':'')+(i===k-1&&s.final?' fin':'')+'"><span class="n">'+(i+1)+'</span><div>'+s.html+'</div></li>').join('')+'</ol>';
+ if(ex.twin){
+  const rows=['A','B'].map(key=>{
+   const si=ex.steps.findIndex(s=>s.line===key),shown=si>=0&&si<k,q=ex[key];
+   return '<div class="trow"><div class="thead"><span class="tag">'+key+'</span><span class="expr">'+q.hi+'</span>'+(shown&&q.rw?'<span class="expr rw"><i>→</i> '+q.rw+'</span>':'')+'<span class="expr eq">=</span><span class="expr"><span class="ans '+(shown?(si===k-1?'pop':''):'q')+'">'+(shown?fmt(q.answer):'?')+'</span></span></div><div id="nl'+key+'"></div></div>';
+  }).join('');
+  return '<div class="screen"><div class="twin-rows">'+rows+'</div>'+stepsHTML+'</div>';
+ }
+ const rwStep=[...vis].reverse().find(s=>s.rw),rw=rwStep?rwStep.rw:null;
+ let parts;
+ if(ex.pos){
+  const colVis=vis.some(s=>s.col),grpVis=vis.some(s=>s.grp);
+  if(colVis)parts=[colorTerms(ex.terms)];
+  else{parts=[ex.hi||ex.expr];if(rw)parts.push(rw);}
+  if(grpVis)parts.push(colorTerms([ex.sp,-ex.sn]));
+ }else{parts=[ex.hi||ex.expr];if(rw)parts.push(rw);}
+ const len=parts.reduce((n,p)=>n+plain(p).length,0);
+ const head=parts.map((p,i)=>i?'<span class="rw"><i>→</i> '+p+'</span>':p).join(' ');
+ return '<div class="screen"><div class="ex-head"><span class="tag '+kindCls(ex)+'">'+kindLabel(ex)+'</span><div class="expr'+(len>22?' hd2':'')+'">'+head+' <span class="eq">=</span> <span class="ans '+(fin?(cur.final?'pop':''):'q')+'">'+(fin?fmt(ex.answer):'?')+'</span></div></div><div class="linebox" id="nl"></div>'+stepsHTML+'</div>';
+},
+
+sum:()=>'<div class="screen"><div class="sum-grid">'+
+ '<div class="card sum-card"><h3>1 · Saltos</h3><div class="expr">'+MI+'5 '+MI+' 4 = <span class="l">'+MI+'9</span></div><p>+ a la derecha, '+MI+' a la izquierda. Sin signos seguidos no hay regla: solo saltos.</p></div>'+
+ '<div class="card sum-card"><h3>2 · Signos seguidos</h3><div class="expr">5 <mark>'+MI+' ('+MI+'</mark>4) = 5 + 4</div><p>Iguales → <b>+</b>. Distintos → <b>'+MI+'</b>.</p></div>'+
+ '<div class="card sum-card"><h3>3 · Paréntesis</h3><div class="expr">10 '+MI+' (3 '+MI+' 8) = 10 '+MI+' 3 + 8</div><p>Con + delante, lo de dentro se queda igual. Con '+MI+' delante, cambia todos los signos.</p></div>'+
+ '<div class="card sum-card"><h3>4 · Varios números</h3><div class="expr">9 '+MI+' 11 = <span class="l">'+MI+'2</span></div><p>Junta todas las derechas, junta todas las izquierdas y resta.</p></div>'+
+ '</div></div>',
+
+ficha:()=>'<div class="screen"><div class="ficha"><div><h2>Ahora, tu turno</h2><ul><li>Ficha por delante: ejercicios.</li><li>Por detrás: soluciones. Corrige cada ejercicio al terminarlo.</li><li>Si fallas, busca qué pregunta del detector te saltaste.</li></ul></div>'+timerHTML()+'</div></div>'
+};
+
+/* ================= ESTADO Y RENDER ================= */
+const stage=$('#stage');
+let cur=0,timer=null,lines=[],token=0,t0=null;
+try{t0=+sessionStorage.getItem('rg_t0')||null;cur=Math.min(+sessionStorage.getItem('rg_cur')||0,screens.length-1);}catch(e){}
+
+function cleanup(){if(timer){timer.destroy();timer=null;}lines.forEach(l=>l.destroy());lines=[];token++;}
+function render(animate){
+  cleanup();
+  const sc=screens[cur];
+  if(sc.ph==='det'&&$('.det',stage)){
+    stage.querySelectorAll('.det-card').forEach((c,i)=>c.classList.toggle('show',sc.k>=i+1));
+    $('.det-punch',stage).classList.toggle('show',sc.k>=3);
+    try{sessionStorage.setItem('rg_cur',cur);}catch(e){}
+    chrome();return;
+  }
+  stage.innerHTML=VIEWS[sc.ph](sc);
+  if(sc.ph==='challenge')initTimer(sc.ex.time);
+  else if(sc.ph==='ficha')initTimer(600);
+  else if(sc.ph==='explain')initExplain(sc,animate);
+  try{sessionStorage.setItem('rg_cur',cur);}catch(e){}
+  chrome();
+}
+function initTimer(sec){
+  timer=new Timer(sec,upd);upd(timer);
+}
+function upd(t){
+  const root=$('#timer');if(!root)return;
+  const s=Math.ceil(t.rem/1000),m=Math.floor(s/60),ss=String(s%60).padStart(2,'0');
+  $('#tdig').textContent=m+':'+ss;
+  $('#tfg').style.strokeDashoffset=String(t.state==='done'?0:RING*(1-t.rem/t.total));
+  const warn=t.state==='running'&&t.rem/t.total<=.3&&s>10,low=(t.state==='running'||t.state==='paused')&&s<=10&&s>0;
+  root.className='timer '+t.state+(warn?' warn':'')+(low?' low':'');
+  $('#tlab').textContent=t.state==='ready'?'Pulsa → para empezar':t.state==='paused'?'En pausa':t.state==='done'?'¡Tiempo!':'';
+  const b=$('#tpb');
+  b.textContent=t.state==='running'?'Pausa':t.state==='paused'?'Seguir':t.state==='done'?'Fin':'Empezar';
+  b.disabled=t.state==='done';
+  chromeHint();
+}
+function initExplain(sc,animate){
+  const ex=sc.ex,k=sc.k,tk=token,steps=ex.steps,now=steps[k-1];
+  const L={},base={A:[],B:[],S:[]};
+  steps.slice(0,k-1).forEach(s=>{if(s.hops.length)base[s.line||'S'].push(...s.hops);});
+  const mk=(host,lo,hi,H,c)=>{const l=new NumLine(host,lo,hi,H,c);lines.push(l);return l;};
+  if(ex.twin){L.A=mk($('#nlA'),ex.range[0],ex.range[1],198,true);L.B=mk($('#nlB'),ex.range[0],ex.range[1],198,true);}
+  else L.S=mk($('#nl'),ex.range[0],ex.range[1],270);
+  Object.keys(L).forEach(key=>L[key].setState(base[key]));
+  const key=now.line||'S';
+  const finish=()=>{
+    if(tk!==token)return;
+    if(now.final){
+      if(ex.twin){L.A.flag(ex.A.answer);L.B.flag(ex.B.answer);}else L.S.flag(ex.answer);
+      if(animate&&!reduce)Object.values(L).forEach(l=>l.celebrate());
+    }
+  };
+  if(now.hops.length){
+    if(animate&&!reduce){
+      (async()=>{for(let i=0;i<now.hops.length;i++){if(tk!==token)return;await L[key].hop(now.hops[i],base[key].length+i);if(tk!==token)return;await wait(160);}})();
+    }else L[key].setState(base[key].concat(now.hops));
+  }
+  // la bandera de resultado de pasos finales o posteriores
+  if(steps.slice(0,k).some(s=>s.final)){
+    if(ex.twin){L.A.flag(ex.A.answer);L.B.flag(ex.B.answer);}else L.S.flag(ex.answer);
+  }
+  if(now.final&&animate&&!reduce)setTimeout(finish,250);
+  const ol=$('#steps');if(ol)ol.scrollTop=ol.scrollHeight;
+}
+
+/* ---------- navegación ---------- */
+const firstOf=b=>screens.findIndex(s=>s.block===b);
+function go(i,animFromPrev){
+  const prev=cur;cur=Math.max(0,Math.min(screens.length-1,i));
+  if(cur===prev&&!animFromPrev)return;
+  if(cur===0){t0=null;try{sessionStorage.removeItem('rg_t0');}catch(e){}}
+  else if(!t0){t0=Date.now();try{sessionStorage.setItem('rg_t0',t0);}catch(e){}}
+  const a=screens[cur],b=screens[prev];
+  render(cur===prev+1&&a.ph==='explain'&&a.it===b.it);
+}
+function next(){
+  const sc=screens[cur];
+  if((sc.ph==='challenge'||sc.ph==='ficha')&&timer&&timer.state==='ready'){timer.start();if(!t0){t0=Date.now();}return;}
+  go(cur+1);
+}
+function prev(){go(cur-1);}
+function nextBlock(){const b=screens[cur].block;for(let i=cur+1;i<screens.length;i++)if(screens[i].block>b){go(i);return;}}
+function prevBlock(){const b=screens[cur].block,f=firstOf(b);if(cur>f){go(f);return;}for(let i=cur-1;i>=0;i--)if(screens[i].block<b){go(firstOf(screens[i].block));return;}}
+
+/* ---------- barra superior e inferior ---------- */
+function describeNext(){
+  const sc=screens[cur],nx=screens[cur+1];
+  if(!nx)return 'Fin de la sesión';
+  if(nx.block!==sc.block){const B=BLOCKS[nx.block];return nx.block===6?'Cierre y ficha':'Bloque '+nx.block+': '+B.name;}
+  if(nx.ph==='solution')return 'Ver solución';
+  if(nx.ph==='explain'&&nx.it===sc.it)return sc.ph==='solution'?'Explicación paso a paso':'Siguiente paso';
+  if(nx.ph==='det')return 'Siguiente';
+  if(nx.it!==sc.it){
+    if(nx.ph==='challenge')return nx.ex.kind==='extra'?'Reto extra (si sobra tiempo)':'Siguiente reto';
+    if(nx.ph==='explain')return 'Recordatorio';
+    if(nx.ph==='ficha')return 'Ficha: 10 minutos';
+    return 'Siguiente';
+  }
+  return 'Siguiente';
+}
+function chromeHint(){
+  const sc=screens[cur];let t;
+  if((sc.ph==='challenge'||sc.ph==='ficha')&&timer){
+    t=timer.state==='ready'?'Empezar el cronómetro':timer.state==='done'?(sc.ph==='ficha'?'Fin de la ficha':'Ver solución'):(sc.ph==='ficha'?'Terminar antes de tiempo':'Ver solución');
+  }else t=describeNext();
+  $('#hint').innerHTML='<kbd>→</kbd> '+t;
+  $('#bNext').disabled=cur>=screens.length-1&&!(timer&&timer.state==='ready');
+  $('#bPrev').disabled=cur===0;
+}
+function chrome(){
+  const sc=screens[cur];
+  $('#chips').innerHTML=BLOCKS.map((B,b)=>{
+    const cls=b===sc.block?'on':b<sc.block?'past':'';
+    const name=b===0?'Inicio':b===6?'Ficha':b+' · '+B.name;
+    return '<button class="chip '+cls+'" data-b="'+b+'"><b>'+name+'</b><small>'+B.plan[0]+'′–'+B.plan[1]+'′</small></button>';
+  }).join('');
+  const on=$('#chips .on');if(on)on.scrollIntoView({block:'nearest',inline:'nearest'});
+  $('#prog').innerHTML=BLOCKS.map((B,b)=>{
+    const idx=screens.map((s,i)=>s.block===b?i:-1).filter(i=>i>=0);
+    const done=idx.filter(i=>i<cur).length,pct=b<sc.block?100:b>sc.block?0:Math.round(done/idx.length*100);
+    return '<i class="'+(b===sc.block?'on':'')+'" style="flex:'+(B.plan[1]-B.plan[0])+'"><b style="width:'+pct+'%"></b></i>';
+  }).join('');
+  chromeHint();clock();
+  $('#bSound').textContent=audio.on?'Sonido: sí':'Sonido: no';
+}
+function clock(){
+  const c=$('#clock');
+  if(!t0||cur===0){c.textContent='Sesión: 45 min';c.className='clock';return;}
+  const e=Math.floor((Date.now()-t0)/1000),m=Math.floor(e/60),s=String(e%60).padStart(2,'0');
+  const end=BLOCKS[screens[cur].block].plan[1],over=e-end*60;
+  c.className='clock'+(over>0?' late':'');
+  c.innerHTML='<b>'+m+':'+s+'</b> · '+(over>0?'+'+Math.floor(over/60)+':'+String(over%60).padStart(2,'0')+' sobre el plan':'plan: hasta el min '+end);
+}
+setInterval(clock,1000);
+
+/* ---------- eventos ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.b!==undefined){go(firstOf(+b.dataset.b));b.blur();return;}
+  const a=b.dataset.a;
+  if(a&&timer){
+    if(a==='tp')timer.toggle();else if(a==='t-15')timer.add(-15);else if(a==='t+15')timer.add(15);else if(a==='tr')timer.reset();
+    b.blur();return;
+  }
+  if(b.id==='bNext'){next();b.blur();}
+  else if(b.id==='bPrev'){prev();b.blur();}
+  else if(b.id==='bSound'){audio.on=!audio.on;chrome();b.blur();}
+  else if(b.id==='bFull'){toggleFull();b.blur();}
+  else if(b.id==='bHelp'){$('#help').hidden=false;b.blur();}
+  else if(b.id==='bCloseHelp'){$('#help').hidden=true;}
+});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const help=$('#help');
+  if(!help.hidden){if(e.key==='Escape'||e.key==='h'||e.key==='H'||e.key==='?'){help.hidden=true;e.preventDefault();}return;}
+  if(e.target.closest&&e.target.closest('button')&&(e.key==='Enter'||e.key===' '))return;
+  const k=e.key;let h=true;
+  if(k==='ArrowRight'||k==='ArrowDown'||k==='PageDown'||k==='Enter'||k===' ')next();
+  else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'||k==='Backspace')prev();
+  else if(k==='n'||k==='N')nextBlock();
+  else if(k==='b'||k==='B')prevBlock();
+  else if((k==='p'||k==='P')&&timer)timer.toggle();
+  else if((k==='+'||k==='=')&&timer)timer.add(15);
+  else if((k==='-'||k==='_')&&timer)timer.add(-15);
+  else if(k==='m'||k==='M'){audio.on=!audio.on;chrome();}
+  else if(k==='f'||k==='F')toggleFull();
+  else if(k==='h'||k==='H'||k==='?')help.hidden=false;
+  else h=false;
+  if(h)e.preventDefault();
+});
+
+/* ---------- logo y comprobación interna ---------- */
+$('#logo').innerHTML=FROG;
+(function selfTest(){
+  const ev=s=>Function('"use strict";return ('+s.replace(/−/g,'-')+')')();
+  EX.forEach(ex=>{
+    const qs=ex.twin?[ex.A,ex.B]:[ex];
+    qs.forEach(q=>{
+      let v;try{v=ev(q.expr);}catch(e){console.warn('Expresión no válida',ex.id,q.expr);return;}
+      if(v!==q.answer)console.warn('Resultado distinto',ex.id,q.expr,v,q.answer);
+      if(q.rw&&ev(q.rw)!==q.answer)console.warn('Reescritura distinta',ex.id,q.rw);
+      const t=q.pos?sum(q.pos)-sum(q.neg):q.terms?sum(q.terms):q.answer;
+      if(t!==q.answer)console.warn('Saltos distintos',ex.id,t,q.answer);
+      if(q.pos&&q.terms){const pp=q.terms.filter(x=>x>0),nn=q.terms.filter(x=>x<0).map(x=>-x);if(sum(pp)!==sum(q.pos)||sum(nn)!==sum(q.neg))console.warn('Grupos distintos',ex.id);}
+    });
+  });
+})();
+window.__ranita={count:screens.length,get cur(){return cur;},screens:screens.map(s=>s.ph+(s.k!==undefined?':'+s.k:'')+'@'+s.block)};
+render(false);
+})();
+</script>
+</body>
+</html>
